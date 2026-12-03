@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -11,52 +10,34 @@
   <meta name="theme-color" content="#123f32">
   <meta name="description" content="Secure login to TBARC Academy learning platform.">
 
-  <!-- TBARC Favicon -->
-  <link
-    rel="icon"
-    type="image/png"
-    href="/assets/images/favicon.png"
-  >
-
-  <!-- Stylesheet -->
+  <link rel="icon" type="image/png" href="/assets/images/favicon.png">
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 
 <body class="login-page">
 
-  <!-- Header -->
   <header class="site-header">
     <div class="container nav-wrap">
-
       <a class="brand" href="index.html">
-
         <img
           src="/assets/images/logo.png"
           alt="TBARC Academy Logo"
           class="brand-logo"
           style="width:48px;height:48px;object-fit:contain;"
         >
-
         <span>
           <strong>TBARC ACADEMY</strong>
           <small>Learning &amp; Research</small>
         </span>
-
       </a>
 
-      <a class="back-home" href="index.html">
-        ← Home
-      </a>
-
+      <a class="back-home" href="index.html">← Home</a>
     </div>
   </header>
 
-  <!-- Login Section -->
   <main class="login-main">
-
     <div class="login-card">
 
-      <!-- Large TBARC Logo -->
       <img
         src="/assets/images/logo.png"
         alt="TBARC Academy"
@@ -64,51 +45,57 @@
         style="width:90px;height:90px;object-fit:contain;display:block;margin-bottom:28px;"
       >
 
-      <span class="section-label" id="loginLabel">
-        SECURE LOGIN
-      </span>
+      <span class="section-label" id="loginLabel">SECURE LOGIN</span>
+      <h1 id="loginTitle">Welcome back</h1>
+      <p id="loginDescription">Sign in using your registered Google account.</p>
 
-      <h1 id="loginTitle">
-        Welcome back
-      </h1>
+      <!-- Administrator email/password login -->
+      <form id="adminLoginForm" hidden>
+        <label for="adminEmail">Administrator Gmail address</label>
+        <input
+          id="adminEmail"
+          name="email"
+          type="email"
+          autocomplete="username"
+          placeholder="admin@example.com"
+          required
+        >
 
-      <p id="loginDescription">
-        Sign in using your registered Google account.
-      </p>
+        <label for="adminPassword">Password</label>
+        <input
+          id="adminPassword"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          placeholder="Enter your password"
+          required
+        >
 
-      <!-- Google Sign In -->
+        <button class="button button-dark" id="adminSignIn" type="submit">
+          Admin Sign In
+        </button>
+      </form>
+
+      <!-- Participant Google sign-in -->
       <button
         class="button google-button"
         id="googleSignIn"
         type="button"
+        hidden
       >
         <span class="google-g">G</span>
         Continue with Google
       </button>
 
-      <!-- Login Status -->
-      <p
-        id="loginMessage"
-        class="login-help"
-        aria-live="polite"
-      ></p>
+      <p id="loginMessage" class="login-help" aria-live="polite"></p>
 
-      <small
-        class="secure-note"
-        id="loginSecureNote"
-      >
+      <small class="secure-note" id="loginSecureNote">
         Access is restricted to authorised users.
       </small>
 
     </div>
-
   </main>
 
-  <!-- Existing Login JavaScript -->
-  <script
-    type="module"
-    src="assets/js/login.js"
-  ></script>
-
+  <script type="module" src="assets/js/login.js"></script>
 </body>
 </html>

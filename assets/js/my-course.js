@@ -95,6 +95,11 @@ function updateProgressDisplay() {
 }
 
 async function saveModuleProgress(module, isCompleted, checkbox, statusText) {
+  if (isCompleted && !window.confirm(`Mark “${module.title || "this module"}” as completed?`)) {
+    checkbox.checked = false;
+    return;
+  }
+
   checkbox.disabled = true;
   statusText.textContent = "Saving…";
 
@@ -120,6 +125,12 @@ async function saveModuleProgress(module, isCompleted, checkbox, statusText) {
 
     updateProgressDisplay();
     checkbox.checked = isCompleted;
+
+    if (modules.length > 0 && completedModules.size === modules.length) {
+      const notice = document.getElementById("courseCompletionNotice");
+      if (notice) notice.hidden = false;
+      window.alert("Congratulations! You have completed all published modules. Your course completion is now awaiting administrator verification.");
+    }
 
   } catch (error) {
     console.error("Could not save module progress:", error);
@@ -368,6 +379,11 @@ onAuthStateChanged(auth, async user => {
     }
 
     updateProgressDisplay();
+
+    const completionNotice = document.getElementById("courseCompletionNotice");
+    if (completionNotice) {
+      completionNotice.hidden = !(modules.length > 0 && completedModules.size === modules.length);
+    }
 
     accessMessage.hidden = true;
     courseContent.hidden = false;

@@ -17,7 +17,8 @@ import {
   serverTimestamp,
   query,
   where,
-  writeBatch
+  writeBatch,
+  runTransaction
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 import { auth, db } from "./firebase.js";
@@ -905,13 +906,16 @@ async function deleteModule(module) {
   }
 }
 
-// LOAD PARTICIPANTS
+// LOAD PARTICIPANTS — SHOW ACTIVE COURSE AND ENROLMENT HISTORY
 async function loadParticipants() {
   participantList.replaceChildren();
 
-  const snap = await getDocs(collection(db, "participants"));
+  const [participantsSnap, enrollmentsSnap] = await Promise.all([
+    getDocs(collection(db, "participants")),
+    getDocs(collection(db, "enrollments"))
+  ]);
 
-  if (snap.empty) {
+  if (participantsSnap.empty) {
     const empty = document.createElement("p");
     empty.className = "panel-help";
     empty.textContent = "No participant records found.";
@@ -919,10 +923,32 @@ async function loadParticipants() {
     return;
   }
 
-  for (const participantDoc of snap.docs) {
+  const enrollmentsByUid = new Map();
+
+  enrollmentsSnap.docs.forEach(enrollmentDoc => {
+    const enrollment = enrollmentDoc.data();
+    if (!enrollment.uid) return;
+
+    if (!enrollmentsByUid.has(enrollment.uid)) {
+      enrollmentsByUid.set(enrollment.uid, []);
+    }
+
+    enrollmentsByUid.get(enrollment.uid).push({
+      id: enrollmentDoc.id,
+      ...enrollment
+    });
+  });
+
+  for (const participantDoc of participantsSnap.docs) {
     const participant = participantDoc.data();
     const uid = participantDoc.id;
-    const courseId = participant.courseId;
+    const history = enrollmentsByUid.get(uid) || [];
+    const activeCourseId = participant.courseId || "";
+
+    const activeEnrollment = history.find(enrollment =>
+      enrollment.courseId === activeCourseId &&
+      enrollment.status === "approved"
+    );
 
     const item = document.createElement("div");
     item.className = "admin-item";
@@ -930,74 +956,106 @@ async function loadParticipants() {
     const info = document.createElement("div");
 
     const name = document.createElement("strong");
-    name.textContent =
-      participant.name || participant.email || uid;
+    name.textContent = participant.name || participant.email || uid;
 
     const details = document.createElement("small");
     details.textContent = participant.email || uid;
 
     const courseDetails = document.createElement("small");
-    let active = false;
-
-    if (courseId) {
-      const enrollmentSnap = await getDoc(
-        doc(db, "enrollments", `${uid}_${courseId}`)
-      );
-
-      if (
-        enrollmentSnap.exists() &&
-        enrollmentSnap.data().status === "approved"
-      ) {
-        active = true;
-        courseDetails.textContent =
-          `Assigned course: ${courseName(courseId)}`;
-      } else {
-        courseDetails.textContent = "No active course approval";
-      }
-
-    } else {
-      courseDetails.textContent = "No course assigned";
-    }
+    courseDetails.textContent = activeEnrollment
+      ? `Active course: ${courseName(activeCourseId)}`
+      : "No active course";
 
     info.append(name, details, courseDetails);
+
+    history
+      .slice()
+      .sort((a, b) =>
+        (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)
+      )
+      .forEach(enrollment => {
+        const historyLine = document.createElement("small");
+
+        const statusLabel = {
+          approved: "Active",
+          completed: "Completed",
+          revoked: "Revoked"
+        }[enrollment.status] || enrollment.status || "Unknown";
+
+        historyLine.textContent =
+          `${courseName(enrollment.courseId)} — ${statusLabel}`;
+
+        info.appendChild(historyLine);
+      });
 
     const actions = document.createElement("div");
 
     const badge = document.createElement("span");
     badge.className = "admin-badge";
-    badge.textContent = active ? "Approved" : "No active access";
+    badge.textContent = activeEnrollment
+      ? "Active course"
+      : "No active course";
 
     actions.appendChild(badge);
 
-    if (active) {
+    if (activeEnrollment) {
       actions.appendChild(
         makeButton(
           "Revoke access",
           "button button-dark",
           async () => {
             const confirmed = window.confirm(
-              `Revoke course access for ${participant.name || participant.email || uid}?`
+              `Revoke access to ${courseName(activeCourseId)} for ${participant.name || participant.email || uid}? The enrolment record will be retained.`
             );
 
             if (!confirmed) return;
 
             try {
-              await updateDoc(
-                doc(db, "enrollments", `${uid}_${courseId}`),
-                {
+              await runTransaction(db, async transaction => {
+                const participantRef = doc(db, "participants", uid);
+
+                const enrollmentRef = doc(
+                  db,
+                  "enrollments",
+                  `${uid}_${activeCourseId}`
+                );
+
+                const [freshParticipant, freshEnrollment] =
+                  await Promise.all([
+                    transaction.get(participantRef),
+                    transaction.get(enrollmentRef)
+                  ]);
+
+                if (
+                  !freshParticipant.exists() ||
+                  freshParticipant.data().courseId !== activeCourseId
+                ) {
+                  throw new Error(
+                    "The participant's active course has changed. Refresh and try again."
+                  );
+                }
+
+                if (
+                  !freshEnrollment.exists() ||
+                  freshEnrollment.data().status !== "approved"
+                ) {
+                  throw new Error("This enrolment is no longer active.");
+                }
+
+                transaction.update(enrollmentRef, {
                   status: "revoked",
                   revokedAt: serverTimestamp()
-                }
-              );
+                });
 
-              await updateDoc(doc(db, "participants", uid), {
-                courseId: deleteField(),
-                updatedAt: serverTimestamp()
+                transaction.update(participantRef, {
+                  courseId: deleteField(),
+                  updatedAt: serverTimestamp()
+                });
               });
 
               status(
                 "participantListStatus",
-                "Participant access revoked successfully."
+                "Access revoked. Previous enrolment history has been retained."
               );
 
               await loadParticipants();
@@ -1040,7 +1098,7 @@ onAuthStateChanged(auth, async user => {
       accessMessage.hidden = false;
 
       accessMessage.textContent =
-        "This Google account is not registered as a TBARC Academy administrator. Please sign out and use the authorized account.";
+        "This account is not registered as a TBARC Academy administrator. Please sign out and use the authorised email/password account."
 
       return;
     }
@@ -1202,19 +1260,23 @@ byId("moduleForm")?.addEventListener("submit", async event => {
   }
 });
 
-// APPROVE PARTICIPANT
+// APPROVE PARTICIPANT — TRANSACTIONAL ONE-ACTIVE-COURSE CHECK
 byId("enrollmentForm")?.addEventListener("submit", async event => {
   event.preventDefault();
 
-  const button = event.submitter;
+  const button = event.submitter ||
+    event.currentTarget.querySelector('[type="submit"]');
+
   button.disabled = true;
 
-  status("enrollmentStatus", "Granting permanent access…");
+  status("enrollmentStatus", "Checking existing enrolment…");
 
   try {
     const uid = byId("participantUid").value.trim();
-    const email =
-      byId("participantEmail").value.trim().toLowerCase();
+
+    const email = byId("participantEmail")
+      .value.trim().toLowerCase();
+
     const name = byId("participantName").value.trim();
     const courseId = byId("enrollmentCourse").value;
 
@@ -1229,47 +1291,94 @@ byId("enrollmentForm")?.addEventListener("submit", async event => {
     }
 
     const participantRef = doc(db, "participants", uid);
-    const participantSnap = await getDoc(participantRef);
 
-    if (
-      participantSnap.exists() &&
-      participantSnap.data().courseId &&
-      participantSnap.data().courseId !== courseId
-    ) {
-      throw new Error(
-        "This participant already has another assigned course. Revoke the existing access before assigning a different course."
+    const enrollmentRef = doc(
+      db,
+      "enrollments",
+      `${uid}_${courseId}`
+    );
+
+    await runTransaction(db, async transaction => {
+      const [participantSnap, enrollmentSnap] =
+        await Promise.all([
+          transaction.get(participantRef),
+          transaction.get(enrollmentRef)
+        ]);
+
+      const existingParticipant = participantSnap.exists()
+        ? participantSnap.data()
+        : {};
+
+      const currentCourseId = existingParticipant.courseId || "";
+
+      if (currentCourseId && currentCourseId !== courseId) {
+        const currentEnrollmentRef = doc(
+          db,
+          "enrollments",
+          `${uid}_${currentCourseId}`
+        );
+
+        const currentEnrollmentSnap =
+          await transaction.get(currentEnrollmentRef);
+
+        if (
+          !currentEnrollmentSnap.exists() ||
+          currentEnrollmentSnap.data().status === "approved"
+        ) {
+          throw new Error(
+            `This participant is still assigned to "${courseName(currentCourseId)}". They can join another course only after completing the current course or after you revoke access.`
+          );
+        }
+      }
+
+      if (
+        enrollmentSnap.exists() &&
+        enrollmentSnap.data().status === "approved" &&
+        currentCourseId !== courseId
+      ) {
+        throw new Error(
+          "An approved enrolment already exists for this course. Please review the participant record before proceeding."
+        );
+      }
+
+      transaction.set(
+        participantRef,
+        {
+          uid,
+          email,
+          name,
+          courseId,
+          updatedAt: serverTimestamp(),
+          ...(participantSnap.exists()
+            ? {}
+            : { createdAt: serverTimestamp() })
+        },
+        { merge: true }
       );
-    }
 
-    await setDoc(
-      participantRef,
-      {
-        uid,
-        email,
-        name,
-        courseId,
-        updatedAt: serverTimestamp()
-      },
-      { merge: true }
-    );
-
-    await setDoc(
-      doc(db, "enrollments", `${uid}_${courseId}`),
-      {
-        uid,
-        email,
-        courseId,
-        status: "approved",
-        createdAt: serverTimestamp()
-      },
-      { merge: true }
-    );
+      transaction.set(
+        enrollmentRef,
+        {
+          uid,
+          email,
+          courseId,
+          status: "approved",
+          createdAt:
+            enrollmentSnap.exists() &&
+            enrollmentSnap.data().createdAt
+              ? enrollmentSnap.data().createdAt
+              : serverTimestamp(),
+          approvedAt: serverTimestamp()
+        },
+        { merge: true }
+      );
+    });
 
     byId("enrollmentForm").reset();
 
     status(
       "enrollmentStatus",
-      `Permanent access approved for ${name} – ${course.title}.`
+      `Course access approved for ${name} — ${course.title}.`
     );
 
     await loadParticipants();

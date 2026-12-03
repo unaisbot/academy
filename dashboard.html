@@ -197,8 +197,9 @@
 
       <p class="panel-help">
         Approve participants using their Firebase Authentication UID.
-        Each participant can be assigned one course. Access remains active
-        until you revoke it.
+        Each participant may have only one active course at a time. They can
+        join another course after completing the current course or after you
+        revoke access. Previous enrolment records are retained.
       </p>
 
       <form id="enrollmentForm" class="admin-form"
@@ -231,7 +232,7 @@
 
         <div style="grid-column:1/-1">
           <button class="button" type="submit">
-            Approve permanent access
+            Approve course access
           </button>
 
           <div id="enrollmentStatus" class="admin-status"
@@ -250,7 +251,8 @@
       <h2>Approved participants</h2>
 
       <p class="panel-help">
-        View assigned courses and revoke participant access when required.
+        View each participant's active course and previous enrolment history.
+        Revoke access when required to release the participant for another course.
       </p>
 
       <div id="participantList" class="admin-list">

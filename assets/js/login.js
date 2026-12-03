@@ -1,6 +1,7 @@
 
 import {
   signInWithPopup,
+  signInWithEmailAndPassword,
   setPersistence,
   browserLocalPersistence,
   signOut
@@ -18,6 +19,10 @@ import {
 } from "./firebase.js";
 
 const googleSignIn = document.getElementById("googleSignIn");
+const adminLoginForm = document.getElementById("adminLoginForm");
+const adminEmail = document.getElementById("adminEmail");
+const adminPassword = document.getElementById("adminPassword");
+const adminSignIn = document.getElementById("adminSignIn");
 const loginMessage = document.getElementById("loginMessage");
 
 const loginTitle = document.getElementById("loginTitle");
@@ -25,72 +30,85 @@ const loginDescription = document.getElementById("loginDescription");
 const loginLabel = document.getElementById("loginLabel");
 const loginSecureNote = document.getElementById("loginSecureNote");
 
-// Identify the requested login mode
 const params = new URLSearchParams(window.location.search);
-
 const adminMode = params.get("admin") === "1";
 const selectedCourseId = params.get("course");
 
-// Configure the login page
 function showMessage(message) {
   loginMessage.textContent = message;
 }
 
-if (adminMode && !selectedCourseId) {
+function setBusy(button, busy, busyText, normalText) {
+  button.disabled = busy;
+  button.textContent = busy ? busyText : normalText;
+}
 
+// CONFIGURE LOGIN MODE
+if (adminMode && !selectedCourseId) {
   loginLabel.textContent = "ADMINISTRATION";
   loginTitle.textContent = "Admin Login";
   loginDescription.textContent =
-    "Sign in using your authorised administrator Google account.";
-
+    "Sign in using your authorised administrator email and password.";
   loginSecureNote.textContent =
     "Only authorised TBARC Academy administrators can access the dashboard.";
 
-} else if (!adminMode && selectedCourseId) {
+  adminLoginForm.hidden = false;
+  googleSignIn.hidden = true;
 
+} else if (!adminMode && selectedCourseId) {
   loginLabel.textContent = "PARTICIPANT AREA";
   loginTitle.textContent = "Welcome back";
   loginDescription.textContent =
     "Sign in using the Google account registered for this course.";
-
   loginSecureNote.textContent =
     "Only approved participants enrolled in this course can access its content.";
 
-} else {
+  adminLoginForm.hidden = true;
+  googleSignIn.hidden = false;
 
+} else {
   loginLabel.textContent = "LOGIN REQUIRED";
   loginTitle.textContent = "Invalid login link";
   loginDescription.textContent =
     "Please return to the TBARC Academy homepage and select a valid login option.";
-
   loginSecureNote.textContent = "";
 
-  googleSignIn.disabled = true;
+  adminLoginForm.hidden = true;
+  googleSignIn.hidden = true;
   showMessage("Please select a course or use the administrator login.");
 }
 
+// ADMIN LOGIN — EMAIL AND PASSWORD
+adminLoginForm.addEventListener("submit", async event => {
+  event.preventDefault();
 
-// Google sign-in
-googleSignIn.addEventListener("click", async () => {
-
-  if (!adminMode && !selectedCourseId) {
-    showMessage("Invalid login request. Please return to the homepage.");
+  if (!adminMode || selectedCourseId) {
+    showMessage("Invalid administrator login request.");
     return;
   }
 
-  googleSignIn.disabled = true;
-  showMessage("Signing in with Google…");
+  const email = adminEmail.value.trim().toLowerCase();
+  const password = adminPassword.value;
+
+  if (!email || !password) {
+    showMessage("Enter your administrator email address and password.");
+    return;
+  }
+
+  setBusy(adminSignIn, true, "Signing in…", "Admin Sign In");
+  showMessage("Verifying administrator credentials…");
 
   try {
-
     await setPersistence(auth, browserLocalPersistence);
 
-    const result = await signInWithPopup(auth, googleProvider);
-    const user = result.user;
+    const credential = await signInWithEmailAndPassword(
+      auth,
+      email,
+      password
+    );
 
-    const signedInEmail = (user.email || "").trim().toLowerCase();
+    const user = credential.user;
 
-    // Check administrator account
     const adminSnap = await getDoc(
       doc(db, "admins", user.uid)
     );
@@ -99,47 +117,90 @@ googleSignIn.addEventListener("click", async () => {
       adminSnap.exists() &&
       adminSnap.data().role === "admin";
 
+    if (!isAdmin) {
+      await signOut(auth);
 
-    // ADMIN LOGIN MODE
-    if (adminMode) {
+      showMessage(
+        "Access denied. This account is not authorised as a TBARC Academy administrator."
+      );
 
-      if (!isAdmin) {
-        showMessage(
-          "Administrator access denied. This Google account is not authorised."
-        );
-
-        await signOut(auth);
-        return;
-      }
-
-      showMessage("Administrator verified. Opening dashboard…");
-
-      window.location.replace("dashboard.html");
       return;
     }
 
+    showMessage("Administrator verified. Opening dashboard…");
+    window.location.replace("dashboard.html");
 
-    // PARTICIPANT LOGIN MODE
+  } catch (error) {
+    console.error("Administrator login error:", error);
 
-    // Administrators must use the admin login route
+    const messages = {
+      "auth/invalid-credential":
+        "Incorrect email address or password.",
+      "auth/invalid-email":
+        "Enter a valid email address.",
+      "auth/user-disabled":
+        "This administrator account has been disabled.",
+      "auth/too-many-requests":
+        "Too many attempts. Please wait and try again."
+    };
+
+    showMessage(
+      messages[error.code] ||
+      error.message ||
+      "Administrator sign-in failed. Please try again."
+    );
+
+  } finally {
+    setBusy(adminSignIn, false, "Signing in…", "Admin Sign In");
+  }
+});
+
+// PARTICIPANT LOGIN — GOOGLE ACCOUNT
+googleSignIn.addEventListener("click", async () => {
+  if (adminMode || !selectedCourseId) {
+    showMessage("Invalid participant login request. Please select a course.");
+    return;
+  }
+
+  googleSignIn.disabled = true;
+  showMessage("Signing in with Google…");
+
+  try {
+    await setPersistence(auth, browserLocalPersistence);
+
+    const result = await signInWithPopup(auth, googleProvider);
+    const user = result.user;
+
+    const signedInEmail =
+      (user.email || "").trim().toLowerCase();
+
+    // Administrators must use email/password login.
+    const adminSnap = await getDoc(
+      doc(db, "admins", user.uid)
+    );
+
+    const isAdmin =
+      adminSnap.exists() &&
+      adminSnap.data().role === "admin";
+
     if (isAdmin) {
-
       showMessage(
-        "This is an administrator account. Please use the Admin Login option."
+        "This is an administrator account. Please use Admin Login."
       );
 
       await signOut(auth);
       return;
     }
 
-
-    // Verify that the selected course exists and is published
+    // Verify published course.
     const courseSnap = await getDoc(
       doc(db, "courses", selectedCourseId)
     );
 
-    if (!courseSnap.exists() || courseSnap.data().published !== true) {
-
+    if (
+      !courseSnap.exists() ||
+      courseSnap.data().published !== true
+    ) {
       showMessage(
         "This course is currently unavailable. Please return to the courses page."
       );
@@ -148,14 +209,12 @@ googleSignIn.addEventListener("click", async () => {
       return;
     }
 
-
-    // Verify participant record
+    // Verify participant record.
     const participantSnap = await getDoc(
       doc(db, "participants", user.uid)
     );
 
     if (!participantSnap.exists()) {
-
       showMessage(
         "You are not registered as a participant. Kindly contact the administrator."
       );
@@ -166,8 +225,7 @@ googleSignIn.addEventListener("click", async () => {
 
     const participant = participantSnap.data();
 
-
-    // Verify registered email
+    // Verify registered email.
     const registeredEmail =
       (participant.email || "").trim().toLowerCase();
 
@@ -175,7 +233,6 @@ googleSignIn.addEventListener("click", async () => {
       !registeredEmail ||
       registeredEmail !== signedInEmail
     ) {
-
       showMessage(
         "The Google account does not match your registered email address."
       );
@@ -184,12 +241,10 @@ googleSignIn.addEventListener("click", async () => {
       return;
     }
 
-
-    // Verify selected course against participant assignment
+    // Current system supports one assigned course.
     const assignedCourseId = participant.courseId;
 
     if (!assignedCourseId) {
-
       showMessage(
         "No course has been assigned to your account. Please contact the administrator."
       );
@@ -199,7 +254,6 @@ googleSignIn.addEventListener("click", async () => {
     }
 
     if (assignedCourseId !== selectedCourseId) {
-
       showMessage(
         "You are not enrolled in this course. Please select the course assigned to your account."
       );
@@ -208,14 +262,16 @@ googleSignIn.addEventListener("click", async () => {
       return;
     }
 
-
-    // Verify approved enrollment
+    // Verify approved enrollment.
     const enrollmentSnap = await getDoc(
-      doc(db, "enrollments", `${user.uid}_${selectedCourseId}`)
+      doc(
+        db,
+        "enrollments",
+        `${user.uid}_${selectedCourseId}`
+      )
     );
 
     if (!enrollmentSnap.exists()) {
-
       showMessage(
         "Your course enrollment could not be verified. Please contact the administrator."
       );
@@ -233,7 +289,6 @@ googleSignIn.addEventListener("click", async () => {
       enrollment.status !== "approved" ||
       enrollmentEmail !== signedInEmail
     ) {
-
       showMessage(
         "Your enrollment is not approved. Please contact the administrator."
       );
@@ -242,28 +297,21 @@ googleSignIn.addEventListener("click", async () => {
       return;
     }
 
-
-    // Successful participant login
     showMessage("Access verified. Opening your course…");
-
     window.location.replace("my-course.html");
 
   } catch (error) {
-
-    console.error("Login error:", error);
+    console.error("Participant login error:", error);
 
     if (error.code === "auth/popup-closed-by-user") {
       showMessage("Sign-in was cancelled. Please try again.");
     } else {
       showMessage(
-        error.message || "Sign-in failed. Please try again."
+        error.message || "Google sign-in failed. Please try again."
       );
     }
 
   } finally {
-
     googleSignIn.disabled = false;
-
   }
-
 });

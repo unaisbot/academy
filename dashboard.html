@@ -154,6 +154,46 @@
           </div>
           <div id="assessmentSetupStatus" class="admin-status" aria-live="polite"></div>
         </section>
+        <section class="content-card" id="assessmentQuestionManager" hidden>
+          <div class="card-heading">
+            <div><h2>Question manager</h2><p>Add multiple-choice questions. The same saved question set will be used for both tests.</p></div>
+          </div>
+          <form id="assessmentQuestionForm" class="admin-form">
+            <label>Question<textarea id="assessmentQuestionText" required maxlength="1000" rows="3" placeholder="Enter the question"></textarea></label>
+            <div class="assessment-options-grid">
+              <label>Option A<input id="assessmentOptionA" required maxlength="300" placeholder="First option"></label>
+              <label>Option B<input id="assessmentOptionB" required maxlength="300" placeholder="Second option"></label>
+              <label>Option C<input id="assessmentOptionC" required maxlength="300" placeholder="Third option"></label>
+              <label>Option D<input id="assessmentOptionD" required maxlength="300" placeholder="Fourth option"></label>
+            </div>
+            <div class="assessment-settings-grid">
+              <label>Correct answer<select id="assessmentCorrectOption" required><option value="0">Option A</option><option value="1">Option B</option><option value="2">Option C</option><option value="3">Option D</option></select></label>
+              <label>Marks<input id="assessmentQuestionMarks" type="number" min="1" max="100" step="1" value="1" required></label>
+            </div>
+            <div class="form-actions">
+              <button class="primary-action" type="submit" id="assessmentSaveQuestion">＋ Add question</button>
+              <button class="secondary-action" type="button" id="assessmentCancelEdit" hidden>Cancel edit</button>
+              <span id="assessmentQuestionStatus" class="admin-status" aria-live="polite"></span>
+            </div>
+          </form>
+          <div class="assessment-question-list-wrap">
+            <div class="subsection-heading"><h3>Saved questions</h3><p id="assessmentQuestionCount">No questions added yet.</p></div>
+            <div id="assessmentQuestionList" class="admin-list"></div>
+          </div>
+          <div class="assessment-publish-row">
+            <div><strong>Assessment visibility</strong><p id="assessmentVisibilityText">Hidden from participants</p></div>
+            <button class="secondary-action" type="button" id="assessmentVisibilityToggle" disabled>Publish assessment</button>
+          </div>
+        </section>
+        <style>
+          .assessment-options-grid,.assessment-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 18px}
+          .assessment-question-list-wrap{border-top:1px solid var(--admin-line);margin-top:25px;padding-top:22px}
+          .assessment-question-item{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;padding:16px 0;border-bottom:1px solid var(--admin-line)}
+          .assessment-question-item strong{display:block;font-size:13px;line-height:1.5}.assessment-question-item small{display:block;color:var(--admin-muted);font-size:11px;margin-top:6px}
+          .assessment-question-actions{display:flex;gap:8px;flex-shrink:0}.assessment-question-actions button{border:1px solid var(--admin-line);background:#fff;border-radius:7px;padding:7px 10px;font-size:11px;font-weight:700;cursor:pointer;color:#344456}
+          .assessment-publish-row{display:flex;justify-content:space-between;align-items:center;gap:18px;border-top:1px solid var(--admin-line);margin-top:22px;padding-top:20px}.assessment-publish-row p{font-size:12px;color:var(--admin-muted);margin:5px 0 0}
+          @media(max-width:700px){.assessment-options-grid,.assessment-settings-grid{grid-template-columns:1fr}.assessment-publish-row,.assessment-question-item{align-items:stretch;flex-direction:column}.assessment-question-actions{justify-content:flex-start}}
+        </style>
       </section>
 
       <!-- USER MANAGEMENT -->

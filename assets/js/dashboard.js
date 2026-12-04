@@ -68,7 +68,8 @@ function populateCourseSelects() {
   for (const selectId of [
     "moduleCourse",
     "enrollmentCourse",
-    "manageModuleCourse"
+    "manageModuleCourse",
+    "assessmentCourse"
   ]) {
     const select = byId(selectId);
     if (!select) continue;
@@ -184,6 +185,21 @@ function addDialogActions(root, onSave, saveLabel = "Save changes") {
 
   return save;
 }
+
+// ASSESSMENT PANEL — course selection shell
+byId("assessmentCourse")?.addEventListener("change", () => {
+  const courseId = byId("assessmentCourse").value;
+  const summary = byId("assessmentCourseSummary");
+  if (!summary) return;
+  if (!courseId) {
+    summary.textContent = "Select a course to begin setting up its assessment.";
+    return;
+  }
+  const course = courses.find(item => item.id === courseId);
+  summary.textContent = course
+    ? `Selected: ${course.title || "Untitled course"}. The pre-course and post-course tests will share one question set.`
+    : "The selected course could not be found. Refresh the page and try again.";
+});
 
 // COURSE LIST
 async function loadCourses() {

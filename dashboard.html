@@ -3,287 +3,169 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#123f32">
-
-  <title>Academy Admin | TBARC Academy</title>
-
+  <meta name="theme-color" content="#142940">
+  <title>Admin Dashboard | TBARC Academy</title>
   <link rel="icon" type="image/png" href="/assets/images/favicon.png">
   <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/admin.css">
 </head>
+<body class="academy-admin">
+  <aside class="admin-sidebar">
+    <a class="admin-brand" href="index.html">
+      <span class="admin-brand-mark">T</span>
+      <span class="admin-brand-copy"><strong>TBARC</strong><small>ACADEMY PORTAL</small></span>
+    </a>
 
-<body>
+    <div class="sidebar-caption">WORKSPACE</div>
+    <nav class="admin-navigation" aria-label="Admin navigation">
+      <button class="admin-nav-item active" type="button" data-panel="coursesPanel">
+        <span class="nav-icon">▦</span><span>Courses</span>
+      </button>
+      <button class="admin-nav-item" type="button" data-panel="createPanel">
+        <span class="nav-icon">＋</span><span>Create a Course</span>
+      </button>
+      <button class="admin-nav-item" type="button" data-panel="usersPanel">
+        <span class="nav-icon">♙</span><span>User Management</span>
+      </button>
+    </nav>
 
-<header class="site-header">
-  <a class="brand" href="index.html">
-    <img src="/assets/images/logo.png" alt="TBARC Academy" class="brand-logo">
-    <span>
-      <strong>TBARC ACADEMY</strong>
-      <small>Learning &amp; Research</small>
-    </span>
-  </a>
-
-  <button id="signOut" class="button button-dark" type="button">
-    Sign out
-  </button>
-</header>
-
-<main class="admin-main">
-<div class="container">
-
-  <div class="admin-heading">
-    <div>
-      <span class="section-label">ADMINISTRATION</span>
-      <h1>Academy dashboard</h1>
-      <p id="adminIdentity">Verifying administrator…</p>
+    <div class="sidebar-bottom">
+      <div class="sidebar-help-mark">✦</div>
+      <strong>TBARC Academy</strong>
+      <p>Learning and research for a better understanding of biodiversity.</p>
+      <a href="index.html">Visit website ↗</a>
     </div>
-    <span class="admin-badge">Administrator</span>
-  </div>
+  </aside>
 
-  <div id="accessMessage" class="admin-note" hidden></div>
-
-  <div id="adminTools" class="admin-grid" hidden>
-
-    <!-- COURSE MANAGEMENT -->
-    <section class="admin-panel">
-      <h2>Course management</h2>
-      <p class="panel-help">
-        Create and manage courses offered through TBARC Academy.
-      </p>
-
-      <form id="courseForm" class="admin-form">
-
-        <label>
-          Course title
-          <input id="courseTitle" required maxlength="120"
-            placeholder="Course name">
-        </label>
-
-        <label>
-          Short description
-          <textarea id="courseShortDescription" maxlength="500"
-            placeholder="Brief introduction shown on course cards"></textarea>
-        </label>
-
-        <label>
-          Full course description
-          <textarea id="courseDescription" rows="5"
-            placeholder="Detailed course overview"></textarea>
-        </label>
-
-        <label>
-          Course image path
-          <input id="courseImage" type="text"
-            placeholder="assets/images/courses/maxent.jpg">
-          <small>Use an image stored in your GitHub repository.</small>
-        </label>
-
-        <label>
-          Duration
-          <input id="courseDuration" placeholder="e.g. 5 Days">
-        </label>
-
-        <label>
-          Mode
-          <input id="courseMode" placeholder="e.g. Online / Offline / Hybrid">
-        </label>
-
-        <label>
-          Instructor
-          <input id="courseInstructor" placeholder="Instructor name">
-        </label>
-
-        <label>
-          Course fee
-          <input id="courseFee" placeholder="e.g. ₹1,500 / Free">
-        </label>
-
-        <label>
-          Learning objectives
-          <textarea id="courseObjectives" rows="5"
-            placeholder="Enter one objective per line"></textarea>
-        </label>
-
-        <label>
-          Syllabus
-          <textarea id="courseSyllabus" rows="7"
-            placeholder="Enter one syllabus topic per line"></textarea>
-        </label>
-
-        <label>
-          Initial status
-          <select id="coursePublished">
-            <option value="false" selected>Draft — admin only</option>
-            <option value="true">Published</option>
-          </select>
-        </label>
-
-        <button class="button" type="submit">Create course</button>
-
-        <div id="courseStatus" class="admin-status" aria-live="polite"></div>
-      </form>
-
-      <div id="courseList" class="admin-list"></div>
-    </section>
-
-    <!-- MODULE MANAGEMENT -->
-    <section class="admin-panel">
-      <h2>Module management</h2>
-      <p class="panel-help">
-        Add learning modules and Google Drive video links to a course.
-      </p>
-
-      <form id="moduleForm" class="admin-form">
-
-        <label>
-          Course
-          <select id="moduleCourse" required>
-            <option value="">Select a course</option>
-          </select>
-        </label>
-
-        <label>
-          Module title
-          <input id="moduleTitle" required maxlength="120"
-            placeholder="Module 01 – Introduction">
-        </label>
-
-        <label>
-          Short description
-          <textarea id="moduleDescription" maxlength="500"
-            placeholder="Module overview"></textarea>
-        </label>
-
-        <label>
-          Google Drive video URL
-          <input id="moduleVideoUrl" type="url" required
-            placeholder="https://drive.google.com/file/d/...">
-        </label>
-
-        <label>
-          Display order
-          <input id="moduleOrder" type="number" min="1" value="1" required>
-        </label>
-
-        <label>
-          Publication status
-          <select id="modulePublished" required>
-            <option value="false" selected>Draft</option>
-            <option value="true">Published</option>
-          </select>
-        </label>
-
-        <button class="button" type="submit">Add module</button>
-
-        <div id="moduleStatus" class="admin-status" aria-live="polite"></div>
-      </form>
-
-      <div class="module-manager">
-        <h3>Manage course modules</h3>
-        <p class="panel-help">Choose a course to view, edit, preview or delete its modules.</p>
-        <label class="module-manager-select">
-          Select course
-          <select id="manageModuleCourse">
-            <option value="">Select a course</option>
-          </select>
-        </label>
-        <div id="managedModuleList" class="admin-list"></div>
-        <div id="managedModuleStatus" class="admin-status" aria-live="polite"></div>
+  <main class="admin-workspace">
+    <header class="workspace-topbar">
+      <div>
+        <span class="workspace-eyebrow">ADMINISTRATION</span>
+        <p id="adminIdentity">Verifying administrator…</p>
       </div>
-    </section>
+      <div class="topbar-actions">
+        <span class="admin-role"><span class="status-dot"></span> Administrator</span>
+        <button id="signOut" class="signout-button" type="button">Sign out <span>↗</span></button>
+      </div>
+    </header>
 
-    <!-- PARTICIPANT APPROVAL -->
-    <section class="admin-panel full-panel">
-      <h2>Participant access management</h2>
+    <div id="accessMessage" class="admin-note access-message" hidden></div>
 
-      <p class="panel-help">
-        Approve participants using their Firebase Authentication UID.
-        Each participant may have only one active course at a time. They can
-        join another course after completing the current course or after you
-        revoke access. Previous enrolment records are retained.
-      </p>
-
-      <form id="enrollmentForm" class="admin-form"
-        style="grid-template-columns:repeat(2,minmax(0,1fr))">
-
-        <label>
-          Participant name
-          <input id="participantName" required maxlength="120"
-            placeholder="Full name">
-        </label>
-
-        <label>
-          Registered email
-          <input id="participantEmail" type="email" required
-            placeholder="participant@example.com">
-        </label>
-
-        <label>
-          Firebase Authentication UID
-          <input id="participantUid" required
-            placeholder="Paste participant UID">
-        </label>
-
-        <label>
-          Assign course
-          <select id="enrollmentCourse" required>
-            <option value="">Select a course</option>
-          </select>
-        </label>
-
-        <div style="grid-column:1/-1">
-          <button class="button" type="submit">
-            Approve course access
-          </button>
-
-          <div id="enrollmentStatus" class="admin-status"
-            aria-live="polite"></div>
+    <div id="adminTools" class="admin-content" hidden>
+      <!-- COURSES -->
+      <section id="coursesPanel" class="admin-page-panel active">
+        <div class="page-heading-row">
+          <div>
+            <span class="section-kicker">ACADEMY WORKSPACE</span>
+            <h1>Courses</h1>
+            <p class="page-intro">View and manage the courses offered through TBARC Academy.</p>
+          </div>
+          <button class="primary-action" type="button" data-go="createPanel"><span>＋</span> Create a course</button>
         </div>
-      </form>
+        <div class="content-card">
+          <div class="card-heading">
+            <div><h2>All courses</h2><p>Course title, scheduled date and publication status</p></div>
+          </div>
+          <div id="courseList" class="admin-list course-list">Loading courses…</div>
+        </div>
+      </section>
 
-      <div class="admin-note">
-        Participants must sign in once with Google before their UID can
-        be registered. Drive file permissions are managed separately.
-      </div>
-    </section>
+      <!-- CREATE / MODULE MANAGEMENT -->
+      <section id="createPanel" class="admin-page-panel">
+        <div class="page-heading-row">
+          <div>
+            <span class="section-kicker">COURSE BUILDER</span>
+            <h1>Create a Course</h1>
+            <p class="page-intro">Add course information and organise its learning modules.</p>
+          </div>
+        </div>
+        <section class="content-card">
+          <div class="card-heading"><div><h2>Course information</h2><p>Enter the details that describe this course.</p></div></div>
+          <form id="courseForm" class="admin-form">
+            <label>Course title<input id="courseTitle" required maxlength="120" placeholder="Enter course title"></label>
+            <label>Short description<textarea id="courseShortDescription" maxlength="500" placeholder="A short introduction to the course"></textarea></label>
+            <label>Full course description<textarea id="courseDescription" rows="4" placeholder="Detailed course overview"></textarea></label>
+            <div class="form-two-column">
+              <label>Course image path<input id="courseImage" type="text" placeholder="assets/images/courses/course.jpg"><small>Use an image stored in your GitHub repository.</small></label>
+              <label>Duration<input id="courseDuration" placeholder="e.g. 5 Days"></label>
+              <label>Mode<input id="courseMode" placeholder="Online / Offline / Hybrid"></label>
+              <label>Instructor<input id="courseInstructor" placeholder="Instructor name"></label>
+              <label>Course fee<input id="courseFee" placeholder="e.g. Free / ₹1,500"></label>
+              <label>Initial status<select id="coursePublished"><option value="false" selected>Save as draft</option><option value="true">Publish</option></select></label>
+            </div>
+            <label>Learning objectives<textarea id="courseObjectives" rows="3" placeholder="Enter one objective per line"></textarea></label>
+            <label>Syllabus<textarea id="courseSyllabus" rows="4" placeholder="Enter one syllabus topic per line"></textarea></label>
+            <div class="form-actions"><button class="primary-action" type="submit">Save course</button><div id="courseStatus" class="admin-status" aria-live="polite"></div></div>
+          </form>
+        </section>
 
-    <!-- APPROVED PARTICIPANTS -->
-    <section class="admin-panel full-panel">
-      <h2>Approved participants</h2>
+        <section class="content-card module-card">
+          <div class="card-heading"><div><h2>Course modules</h2><p>Add modules, descriptions and learning videos.</p></div></div>
+          <form id="moduleForm" class="admin-form">
+            <label>Course<select id="moduleCourse" required><option value="">Select a course</option></select></label>
+            <div class="form-two-column">
+              <label>Module name<input id="moduleTitle" required maxlength="120" placeholder="Module name"></label>
+              <label>Module number<input id="moduleOrder" type="number" min="1" value="1" required></label>
+            </div>
+            <label>Module description<textarea id="moduleDescription" maxlength="500" rows="3" placeholder="Briefly describe what this module covers"></textarea></label>
+            <label>Video link<input id="moduleVideoUrl" type="url" required placeholder="https://drive.google.com/file/d/..."></label>
+            <label>Module status<select id="modulePublished" required><option value="false" selected>Draft</option><option value="true">Published</option></select></label>
+            <div class="form-actions"><button class="secondary-action" type="submit">＋ Add module</button><div id="moduleStatus" class="admin-status" aria-live="polite"></div></div>
+          </form>
+          <div class="module-manager">
+            <div class="subsection-heading"><h3>Manage modules</h3><p>Edit module details or change their publication status.</p></div>
+            <label class="course-filter">Select course<select id="manageModuleCourse"><option value="">Select a course</option></select></label>
+            <div id="managedModuleList" class="admin-list"></div>
+            <div id="managedModuleStatus" class="admin-status" aria-live="polite"></div>
+          </div>
+        </section>
+      </section>
 
-      <p class="panel-help">
-        View each participant's active course and previous enrolment history.
-        Revoke access when required to release the participant for another course.
-      </p>
+      <!-- USER MANAGEMENT -->
+      <section id="usersPanel" class="admin-page-panel">
+        <div class="page-heading-row">
+          <div><span class="section-kicker">PARTICIPANTS</span><h1>User Management</h1><p class="page-intro">Manage course enrolments, participant access and learning progress.</p></div>
+        </div>
+        <section class="content-card">
+          <div class="card-heading"><div><h2>Add a participant</h2><p>Approve a participant for one course at a time.</p></div></div>
+          <form id="enrollmentForm" class="admin-form">
+            <div class="form-two-column">
+              <label>Participant name<input id="participantName" required maxlength="120" placeholder="Full name"></label>
+              <label>Registered email<input id="participantEmail" type="email" required placeholder="participant@example.com"></label>
+              <label>Firebase Authentication UID<input id="participantUid" required placeholder="Participant UID"></label>
+              <label>Assign course<select id="enrollmentCourse" required><option value="">Select a course</option></select></label>
+            </div>
+            <div class="form-actions"><button class="primary-action" type="submit">Approve course access</button><div id="enrollmentStatus" class="admin-status" aria-live="polite"></div></div>
+          </form>
+          <div class="admin-note inline-note">Participants must sign in once with Google before their UID can be registered. Google Drive video permissions are managed separately.</div>
+        </section>
+        <section class="content-card participants-card">
+          <div class="card-heading"><div><h2>Enrolled participants</h2><p>View course enrolments, progress and previous access history.</p></div></div>
+          <div id="participantList" class="admin-list">Loading participant records…</div>
+          <div id="participantListStatus" class="admin-status" aria-live="polite"></div>
+        </section>
+      </section>
+    </div>
+  </main>
 
-      <div id="participantList" class="admin-list">
-        Loading participant records…
-      </div>
+  <dialog id="adminEditorDialog" class="admin-dialog">
+    <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close">×</button></form>
+    <div id="adminEditorContent"></div>
+  </dialog>
 
-      <div id="participantListStatus" class="admin-status"
-        aria-live="polite"></div>
-    </section>
-
-  </div>
-</div>
-</main>
-
-<dialog id="adminEditorDialog" class="admin-dialog">
-  <form method="dialog" class="dialog-close-form">
-    <button class="dialog-close" aria-label="Close">×</button>
-  </form>
-  <div id="adminEditorContent"></div>
-</dialog>
-
-<footer class="site-footer">
-  <span>© <span id="year"></span> TBARC Academy</span>
-  <a href="index.html">Return to website</a>
-</footer>
-
-<script>
-  document.getElementById("year").textContent = new Date().getFullYear();
-</script>
-
-<script type="module" src="assets/js/dashboard.js"></script>
-
+  <script>
+    document.querySelectorAll('[data-panel]').forEach(button => {
+      button.addEventListener('click', () => showAdminPanel(button.dataset.panel));
+    });
+    document.querySelectorAll('[data-go]').forEach(button => {
+      button.addEventListener('click', () => showAdminPanel(button.dataset.go));
+    });
+    function showAdminPanel(panelId) {
+      document.querySelectorAll('.admin-page-panel').forEach(panel => panel.classList.toggle('active', panel.id === panelId));
+      document.querySelectorAll('.admin-nav-item').forEach(button => button.classList.toggle('active', button.dataset.panel === panelId));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  </script>
+  <script type="module" src="assets/js/dashboard.js"></script>
 </body>
 </html>

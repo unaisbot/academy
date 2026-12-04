@@ -191,6 +191,7 @@ let assessmentQuestions = [];
 let assessmentCourseId = "";
 let assessmentEditingQuestionId = "";
 let assessmentVisible = false;
+let assessmentSettings = { preEnabled: false, postEnabled: false, hideDuringCourse: true };
 
 function resetAssessmentQuestionForm() {
   byId("assessmentQuestionForm")?.reset();
@@ -247,7 +248,9 @@ async function loadAssessment(courseId) {
   assessmentCourseId = courseId;
   assessmentQuestions = [];
   assessmentVisible = false;
+  assessmentSettings = { preEnabled: false, postEnabled: false, hideDuringCourse: true };
   resetAssessmentQuestionForm();
+  updateAssessmentSettingsUI();
   const manager = byId("assessmentQuestionManager");
   const summary = byId("assessmentCourseSummary");
   if (!courseId) {
@@ -268,7 +271,13 @@ async function loadAssessment(courseId) {
       const data = snap.data();
       assessmentQuestions = Array.isArray(data.questions) ? data.questions : [];
       assessmentVisible = data.visible === true;
+      assessmentSettings = {
+        preEnabled: data.preEnabled === true,
+        postEnabled: data.postEnabled === true,
+        hideDuringCourse: data.hideDuringCourse !== false
+      };
     }
+    updateAssessmentSettingsUI();
     renderAssessmentQuestions();
     status("assessmentQuestionStatus", assessmentQuestions.length ? "Assessment loaded." : "Add your first question.");
   } catch (error) {
@@ -298,6 +307,9 @@ async function persistAssessment(message) {
     courseId: assessmentCourseId,
     questions: assessmentQuestions,
     visible: assessmentVisible,
+    preEnabled: assessmentSettings.preEnabled,
+    postEnabled: assessmentSettings.postEnabled,
+    hideDuringCourse: assessmentSettings.hideDuringCourse,
     updatedAt: serverTimestamp()
   }, { merge: true });
   renderAssessmentQuestions();
@@ -321,6 +333,37 @@ async function removeAssessmentQuestion(questionId) {
     status("assessmentQuestionStatus", `Could not remove question: ${showError(error)}`);
   }
 }
+
+function updateAssessmentSettingsUI() {
+  const pre = byId("assessmentPreEnabled");
+  const post = byId("assessmentPostEnabled");
+  const hide = byId("assessmentHideDuringCourse");
+  if (pre) pre.checked = assessmentSettings.preEnabled;
+  if (post) post.checked = assessmentSettings.postEnabled;
+  if (hide) hide.checked = assessmentSettings.hideDuringCourse;
+}
+
+byId("assessmentSaveSettings")?.addEventListener("click", async () => {
+  if (!assessmentCourseId) return status("assessmentSettingsStatus", "Select a course first.");
+  const button = byId("assessmentSaveSettings");
+  button.disabled = true;
+  const previous = { ...assessmentSettings };
+  assessmentSettings = {
+    preEnabled: byId("assessmentPreEnabled").checked,
+    postEnabled: byId("assessmentPostEnabled").checked,
+    hideDuringCourse: byId("assessmentHideDuringCourse").checked
+  };
+  try {
+    await persistAssessment("Assessment settings saved.");
+    status("assessmentSettingsStatus", "Settings saved successfully.");
+  } catch (error) {
+    assessmentSettings = previous;
+    updateAssessmentSettingsUI();
+    status("assessmentSettingsStatus", `Could not save settings: ${showError(error)}`);
+  } finally {
+    button.disabled = false;
+  }
+});
 
 byId("assessmentCourse")?.addEventListener("change", () => loadAssessment(byId("assessmentCourse").value));
 byId("assessmentCancelEdit")?.addEventListener("click", resetAssessmentQuestionForm);

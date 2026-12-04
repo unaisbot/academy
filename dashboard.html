@@ -83,24 +83,21 @@
           <div class="card-heading"><div><h2>Course information</h2><p>Enter the details that describe this course.</p></div></div>
           <form id="courseForm" class="admin-form">
             <label>Course title<input id="courseTitle" required maxlength="120" placeholder="Enter course title"></label>
-            <label>Short description<textarea id="courseShortDescription" maxlength="500" placeholder="A short introduction to the course"></textarea></label>
-            <label>Full course description<textarea id="courseDescription" rows="4" placeholder="Detailed course overview"></textarea></label>
             <div class="form-two-column">
-              <label>Course image path<input id="courseImage" type="text" placeholder="assets/images/courses/course.jpg"><small>Use an image stored in your GitHub repository.</small></label>
-              <label>Duration<input id="courseDuration" placeholder="e.g. 5 Days"></label>
-              <label>Mode<input id="courseMode" placeholder="Online / Offline / Hybrid"></label>
-              <label>Instructor<input id="courseInstructor" placeholder="Instructor name"></label>
-              <label>Course fee<input id="courseFee" placeholder="e.g. Free / ₹1,500"></label>
-              <label>Initial status<select id="coursePublished"><option value="false" selected>Save as draft</option><option value="true">Publish</option></select></label>
+              <label>Scheduled date<input id="courseScheduledDate" type="date" required></label>
+              <label>Time<input id="courseScheduledTime" type="time" required></label>
             </div>
-            <label>Learning objectives<textarea id="courseObjectives" rows="3" placeholder="Enter one objective per line"></textarea></label>
-            <label>Syllabus<textarea id="courseSyllabus" rows="4" placeholder="Enter one syllabus topic per line"></textarea></label>
-            <div class="form-actions"><button class="primary-action" type="submit">Save course</button><div id="courseStatus" class="admin-status" aria-live="polite"></div></div>
+            <label>Short description<textarea id="courseShortDescription" required maxlength="500" rows="3" placeholder="A short introduction to the course"></textarea></label>
+            <div class="form-actions">
+              <button class="primary-action" type="submit">Save as draft</button>
+              <button class="secondary-action" type="button" id="publishCourseNow">Publish course</button>
+              <div id="courseStatus" class="admin-status" aria-live="polite"></div>
+            </div>
           </form>
         </section>
 
         <section class="content-card module-card">
-          <div class="card-heading"><div><h2>Course modules</h2><p>Add modules, descriptions and learning videos.</p></div></div>
+          <div class="card-heading"><div><h2>Course modules</h2><p>Add each module separately with its number, name, two-sentence description and video link.</p></div></div>
           <form id="moduleForm" class="admin-form">
             <label>Course<select id="moduleCourse" required><option value="">Select a course</option></select></label>
             <div class="form-two-column">

@@ -27,6 +27,9 @@
       <button class="admin-nav-item" type="button" data-panel="usersPanel">
         <span class="nav-icon">♙</span><span>User Management</span>
       </button>
+      <button class="admin-nav-item" type="button" data-panel="assessmentPanel">
+        <span class="nav-icon">✓</span><span>Assessment</span>
+      </button>
     </nav>
 
     <div class="sidebar-bottom">
@@ -115,6 +118,41 @@
             <div id="managedModuleList" class="admin-list"></div>
             <div id="managedModuleStatus" class="admin-status" aria-live="polite"></div>
           </div>
+        </section>
+      </section>
+
+      <!-- ASSESSMENT -->
+      <section id="assessmentPanel" class="admin-page-panel">
+        <div class="page-heading-row">
+          <div>
+            <span class="section-kicker">LEARNING OUTCOMES</span>
+            <h1>Assessment</h1>
+            <p class="page-intro">Create and manage pre-course and post-course multiple-choice tests, and compare participant performance.</p>
+          </div>
+        </div>
+        <section class="content-card">
+          <div class="card-heading">
+            <div><h2>Select a course</h2><p>Assessment questions and results will be managed separately for each course.</p></div>
+          </div>
+          <div class="admin-form">
+            <label for="assessmentCourse">Course
+              <select id="assessmentCourse">
+                <option value="">Select a course</option>
+              </select>
+            </label>
+            <div id="assessmentCourseSummary" class="admin-note inline-note" aria-live="polite">
+              Select a course to begin setting up its assessment.
+            </div>
+          </div>
+        </section>
+        <section class="content-card">
+          <div class="card-heading">
+            <div><h2>Assessment setup</h2><p>The same question set will be used for the pre-course and post-course tests.</p></div>
+          </div>
+          <div class="admin-note inline-note">
+            <strong>Next step:</strong> Add multiple-choice questions, answer options, correct answers and marks. You will then be able to publish or hide the assessment and review participant results.
+          </div>
+          <div id="assessmentSetupStatus" class="admin-status" aria-live="polite"></div>
         </section>
       </section>
 

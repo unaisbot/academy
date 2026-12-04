@@ -950,6 +950,68 @@ async function loadParticipants() {
     completedByUidCourse.get(key).add(progress.moduleId);
   });
 
+  function openParticipantProgress(participant, uid, courseId, courseModules, completedSet, completedCount, percent) {
+    openDialog(root => {
+      addDialogHeading(
+        root,
+        "Participant progress",
+        `${participant.name || participant.email || uid} · ${courseName(courseId)}`
+      );
+
+      const summary = document.createElement("div");
+      summary.className = "participant-progress-summary";
+      const score = document.createElement("strong");
+      score.textContent = `${percent}%`;
+      const count = document.createElement("span");
+      count.textContent = `${completedCount} of ${courseModules.length} published modules completed`;
+      const track = document.createElement("div");
+      track.className = "participant-progress-track";
+      const fill = document.createElement("div");
+      fill.className = "participant-progress-fill";
+      fill.style.width = `${percent}%`;
+      track.appendChild(fill);
+      summary.append(score, count, track);
+      root.appendChild(summary);
+
+      const heading = document.createElement("h3");
+      heading.className = "participant-module-heading";
+      heading.textContent = "Module-by-module progress";
+      root.appendChild(heading);
+
+      const list = document.createElement("div");
+      list.className = "participant-module-progress-list";
+      courseModules
+        .slice()
+        .sort((a, b) => Number(a.order || a.moduleNumber || 0) - Number(b.order || b.moduleNumber || 0))
+        .forEach((module, index) => {
+          const row = document.createElement("div");
+          row.className = "participant-module-progress-row";
+          const moduleInfo = document.createElement("div");
+          const moduleTitle = document.createElement("strong");
+          const number = module.order || module.moduleNumber || index + 1;
+          moduleTitle.textContent = `Module ${number}: ${module.title || module.name || "Untitled module"}`;
+          const moduleStatus = document.createElement("small");
+          const isComplete = completedSet.has(module.id);
+          moduleStatus.textContent = isComplete ? "Completed" : "Not completed";
+          moduleStatus.className = isComplete ? "module-state-complete" : "module-state-pending";
+          moduleInfo.append(moduleTitle, moduleStatus);
+          const state = document.createElement("span");
+          state.className = isComplete ? "module-state-icon complete" : "module-state-icon pending";
+          state.textContent = isComplete ? "✓" : "–";
+          row.append(moduleInfo, state);
+          list.appendChild(row);
+        });
+      root.appendChild(list);
+
+      const close = makeButton("Close", "button button-dark", closeDialog);
+      close.type = "button";
+      const actions = document.createElement("div");
+      actions.className = "dialog-actions";
+      actions.appendChild(close);
+      root.appendChild(actions);
+    });
+  }
+
   for (const participantDoc of participantsSnap.docs) {
     const participant = participantDoc.data();
     const uid = participantDoc.id;
@@ -960,8 +1022,9 @@ async function loadParticipants() {
     );
 
     const item = document.createElement("div");
-    item.className = "admin-item";
+    item.className = "admin-item participant-admin-item";
     const info = document.createElement("div");
+    info.className = "participant-admin-info";
     const name = document.createElement("strong");
     name.textContent = participant.name || participant.email || uid;
     const details = document.createElement("small");
@@ -973,20 +1036,43 @@ async function loadParticipants() {
     info.append(name, details, courseDetails);
 
     let readyForCompletion = false;
-    if (activeEnrollment) {
-      const courseModules = modulesByCourse.get(activeCourseId) || [];
-      const completedSet = completedByUidCourse.get(`${uid}_${activeCourseId}`) || new Set();
-      const completedCount = courseModules.filter(module => completedSet.has(module.id)).length;
-      const percent = courseModules.length ? Math.round(completedCount / courseModules.length * 100) : 0;
-      const progressLine = document.createElement("small");
-      progressLine.textContent = courseModules.length
-        ? `Progress: ${completedCount}/${courseModules.length} modules (${percent}%)`
-        : "Progress: No published modules";
-      info.appendChild(progressLine);
-      readyForCompletion = courseModules.length > 0 && completedCount === courseModules.length;
+    let courseModules = [];
+    let completedSet = new Set();
+    let completedCount = 0;
+    let percent = 0;
 
+    if (activeEnrollment) {
+      courseModules = modulesByCourse.get(activeCourseId) || [];
+      completedSet = completedByUidCourse.get(`${uid}_${activeCourseId}`) || new Set();
+      completedCount = courseModules.filter(module => completedSet.has(module.id)).length;
+      percent = courseModules.length ? Math.round(completedCount / courseModules.length * 100) : 0;
+
+      const progressWrap = document.createElement("div");
+      progressWrap.className = "participant-progress-inline";
+      const progressTop = document.createElement("div");
+      progressTop.className = "participant-progress-inline-top";
+      const progressLabel = document.createElement("span");
+      progressLabel.textContent = "Course progress";
+      const progressValue = document.createElement("strong");
+      progressValue.textContent = courseModules.length ? `${percent}%` : "—";
+      progressTop.append(progressLabel, progressValue);
+      const track = document.createElement("div");
+      track.className = "participant-progress-track";
+      const fill = document.createElement("div");
+      fill.className = "participant-progress-fill";
+      fill.style.width = `${percent}%`;
+      track.appendChild(fill);
+      const progressCount = document.createElement("small");
+      progressCount.textContent = courseModules.length
+        ? `${completedCount} of ${courseModules.length} modules completed`
+        : "No published modules";
+      progressWrap.append(progressTop, track, progressCount);
+      info.appendChild(progressWrap);
+
+      readyForCompletion = courseModules.length > 0 && completedCount === courseModules.length;
       if (readyForCompletion) {
         const readyLine = document.createElement("small");
+        readyLine.className = "participant-awaiting-confirmation";
         readyLine.textContent = "All published modules completed — awaiting admin confirmation";
         info.appendChild(readyLine);
       }
@@ -1000,10 +1086,17 @@ async function loadParticipants() {
     });
 
     const actions = document.createElement("div");
+    actions.className = "participant-admin-actions";
     const badge = document.createElement("span");
     badge.className = "admin-badge";
     badge.textContent = activeEnrollment ? "Active course" : "No active course";
     actions.appendChild(badge);
+
+    if (activeEnrollment) {
+      actions.appendChild(makeButton("View progress", "button button-light", () =>
+        openParticipantProgress(participant, uid, activeCourseId, courseModules, completedSet, completedCount, percent)
+      ));
+    }
 
     if (activeEnrollment && readyForCompletion) {
       actions.appendChild(makeButton("Mark course as completed", "button button-dark", async () => {

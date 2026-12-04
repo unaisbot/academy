@@ -184,6 +184,16 @@
             <div><strong>Assessment visibility</strong><p id="assessmentVisibilityText">Hidden from participants</p></div>
             <button class="secondary-action" type="button" id="assessmentVisibilityToggle" disabled>Publish assessment</button>
           </div>
+          <div class="assessment-settings-card">
+            <div class="subsection-heading"><h3>Assessment settings</h3><p>Configure how the same question set will be used before and after the course.</p></div>
+            <div class="assessment-setting-options">
+              <label class="assessment-setting-option"><span><strong>Pre-course test</strong><small>Allow the pre-course assessment to be enabled for participants.</small></span><input id="assessmentPreEnabled" type="checkbox"></label>
+              <label class="assessment-setting-option"><span><strong>Post-course test</strong><small>Use the same saved questions after course completion.</small></span><input id="assessmentPostEnabled" type="checkbox"></label>
+              <label class="assessment-setting-option"><span><strong>Hide assessment during course</strong><small>Keep the assessment hidden while participants are studying.</small></span><input id="assessmentHideDuringCourse" type="checkbox"></label>
+            </div>
+            <div class="form-actions"><button class="primary-action" type="button" id="assessmentSaveSettings">Save assessment settings</button><span id="assessmentSettingsStatus" class="admin-status" aria-live="polite"></span></div>
+            <p class="admin-note inline-note">These are saved administrative settings only. Participant test access and module locking will be activated after the secure participant assessment and grading workflow is implemented.</p>
+          </div>
         </section>
         <style>
           .assessment-options-grid,.assessment-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 18px}
@@ -191,8 +201,9 @@
           .assessment-question-item{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;padding:16px 0;border-bottom:1px solid var(--admin-line)}
           .assessment-question-item strong{display:block;font-size:13px;line-height:1.5}.assessment-question-item small{display:block;color:var(--admin-muted);font-size:11px;margin-top:6px}
           .assessment-question-actions{display:flex;gap:8px;flex-shrink:0}.assessment-question-actions button{border:1px solid var(--admin-line);background:#fff;border-radius:7px;padding:7px 10px;font-size:11px;font-weight:700;cursor:pointer;color:#344456}
+          .assessment-settings-card{border-top:1px solid var(--admin-line);margin-top:24px;padding-top:22px}.assessment-setting-options{display:grid;gap:10px;margin:16px 0}.assessment-setting-option{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:14px;border:1px solid var(--admin-line);border-radius:9px}.assessment-setting-option span{display:grid;gap:4px}.assessment-setting-option small{font-size:11px;color:var(--admin-muted)}.assessment-setting-option input{width:18px;height:18px;flex-shrink:0}
           .assessment-publish-row{display:flex;justify-content:space-between;align-items:center;gap:18px;border-top:1px solid var(--admin-line);margin-top:22px;padding-top:20px}.assessment-publish-row p{font-size:12px;color:var(--admin-muted);margin:5px 0 0}
-          @media(max-width:700px){.assessment-options-grid,.assessment-settings-grid{grid-template-columns:1fr}.assessment-publish-row,.assessment-question-item{align-items:stretch;flex-direction:column}.assessment-question-actions{justify-content:flex-start}}
+          @media(max-width:700px){.assessment-options-grid,.assessment-settings-grid{grid-template-columns:1fr}.assessment-publish-row,.assessment-question-item,.assessment-setting-option{align-items:stretch;flex-direction:column}.assessment-question-actions{justify-content:flex-start}}
         </style>
       </section>
 

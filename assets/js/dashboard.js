@@ -186,19 +186,184 @@ function addDialogActions(root, onSave, saveLabel = "Save changes") {
   return save;
 }
 
-// ASSESSMENT PANEL — course selection shell
-byId("assessmentCourse")?.addEventListener("change", () => {
-  const courseId = byId("assessmentCourse").value;
+// ASSESSMENT PANEL — question manager
+let assessmentQuestions = [];
+let assessmentCourseId = "";
+let assessmentEditingQuestionId = "";
+let assessmentVisible = false;
+
+function resetAssessmentQuestionForm() {
+  byId("assessmentQuestionForm")?.reset();
+  byId("assessmentQuestionMarks").value = "1";
+  byId("assessmentSaveQuestion").textContent = "＋ Add question";
+  byId("assessmentCancelEdit").hidden = true;
+  assessmentEditingQuestionId = "";
+}
+
+function renderAssessmentQuestions() {
+  const list = byId("assessmentQuestionList");
+  const count = byId("assessmentQuestionCount");
+  if (!list || !count) return;
+  list.replaceChildren();
+  count.textContent = `${assessmentQuestions.length} question${assessmentQuestions.length === 1 ? "" : "s"} · ${assessmentQuestions.reduce((sum, q) => sum + Number(q.marks || 1), 0)} total marks`;
+  if (!assessmentQuestions.length) {
+    const empty = document.createElement("p");
+    empty.className = "panel-help";
+    empty.textContent = "No questions added yet. Use the form above to create the first question.";
+    list.appendChild(empty);
+  }
+  assessmentQuestions.forEach((question, index) => {
+    const item = document.createElement("div");
+    item.className = "assessment-question-item";
+    const info = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = `${index + 1}. ${question.text}`;
+    const detail = document.createElement("small");
+    const correct = String.fromCharCode(65 + Number(question.correctOption || 0));
+    detail.textContent = `Correct answer: Option ${correct} · ${question.marks || 1} mark(s)`;
+    info.append(title, detail);
+    const actions = document.createElement("div");
+    actions.className = "assessment-question-actions";
+    actions.append(
+      makeButton("Edit", "", () => editAssessmentQuestion(question.id)),
+      makeButton("Remove", "", () => removeAssessmentQuestion(question.id))
+    );
+    item.append(info, actions);
+    list.appendChild(item);
+  });
+  const toggle = byId("assessmentVisibilityToggle");
+  if (toggle) toggle.disabled = assessmentQuestions.length === 0;
+  updateAssessmentVisibilityUI();
+}
+
+function updateAssessmentVisibilityUI() {
+  const label = byId("assessmentVisibilityText");
+  const button = byId("assessmentVisibilityToggle");
+  if (label) label.textContent = assessmentVisible ? "Published — participants can access the assessment when participant-side assessment support is enabled." : "Hidden from participants";
+  if (button) button.textContent = assessmentVisible ? "Hide assessment" : "Publish assessment";
+}
+
+async function loadAssessment(courseId) {
+  assessmentCourseId = courseId;
+  assessmentQuestions = [];
+  assessmentVisible = false;
+  resetAssessmentQuestionForm();
+  const manager = byId("assessmentQuestionManager");
   const summary = byId("assessmentCourseSummary");
-  if (!summary) return;
   if (!courseId) {
-    summary.textContent = "Select a course to begin setting up its assessment.";
+    if (manager) manager.hidden = true;
+    if (summary) summary.textContent = "Select a course to begin setting up its assessment.";
+    renderAssessmentQuestions();
     return;
   }
+  if (manager) manager.hidden = false;
   const course = courses.find(item => item.id === courseId);
-  summary.textContent = course
-    ? `Selected: ${course.title || "Untitled course"}. The pre-course and post-course tests will share one question set.`
+  if (summary) summary.textContent = course
+    ? `Selected: ${course.title || "Untitled course"}. Both tests will use this saved question set.`
     : "The selected course could not be found. Refresh the page and try again.";
+  status("assessmentQuestionStatus", "Loading assessment…");
+  try {
+    const snap = await getDoc(doc(db, "courseTests", courseId));
+    if (snap.exists()) {
+      const data = snap.data();
+      assessmentQuestions = Array.isArray(data.questions) ? data.questions : [];
+      assessmentVisible = data.visible === true;
+    }
+    renderAssessmentQuestions();
+    status("assessmentQuestionStatus", assessmentQuestions.length ? "Assessment loaded." : "Add your first question.");
+  } catch (error) {
+    status("assessmentQuestionStatus", `Could not load assessment: ${showError(error)}`);
+  }
+}
+
+function editAssessmentQuestion(questionId) {
+  const question = assessmentQuestions.find(item => item.id === questionId);
+  if (!question) return;
+  assessmentEditingQuestionId = questionId;
+  byId("assessmentQuestionText").value = question.text || "";
+  byId("assessmentOptionA").value = question.options?.[0] || "";
+  byId("assessmentOptionB").value = question.options?.[1] || "";
+  byId("assessmentOptionC").value = question.options?.[2] || "";
+  byId("assessmentOptionD").value = question.options?.[3] || "";
+  byId("assessmentCorrectOption").value = String(question.correctOption ?? 0);
+  byId("assessmentQuestionMarks").value = String(question.marks || 1);
+  byId("assessmentSaveQuestion").textContent = "Save question";
+  byId("assessmentCancelEdit").hidden = false;
+  byId("assessmentQuestionText").focus();
+}
+
+async function persistAssessment(message) {
+  if (!assessmentCourseId) throw new Error("Select a course first.");
+  await setDoc(doc(db, "courseTests", assessmentCourseId), {
+    courseId: assessmentCourseId,
+    questions: assessmentQuestions,
+    visible: assessmentVisible,
+    updatedAt: serverTimestamp()
+  }, { merge: true });
+  renderAssessmentQuestions();
+  status("assessmentQuestionStatus", message);
+}
+
+async function removeAssessmentQuestion(questionId) {
+  const question = assessmentQuestions.find(item => item.id === questionId);
+  if (!question || !window.confirm("Remove this question from the assessment?")) return;
+  const previous = assessmentQuestions;
+  assessmentQuestions = assessmentQuestions.filter(item => item.id !== questionId);
+  try {
+    await persistAssessment("Question removed.");
+    if (!assessmentQuestions.length) {
+      assessmentVisible = false;
+      await persistAssessment("Question removed. Assessment is now hidden because it has no questions.");
+    }
+  } catch (error) {
+    assessmentQuestions = previous;
+    renderAssessmentQuestions();
+    status("assessmentQuestionStatus", `Could not remove question: ${showError(error)}`);
+  }
+}
+
+byId("assessmentCourse")?.addEventListener("change", () => loadAssessment(byId("assessmentCourse").value));
+byId("assessmentCancelEdit")?.addEventListener("click", resetAssessmentQuestionForm);
+byId("assessmentQuestionForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = byId("assessmentSaveQuestion");
+  button.disabled = true;
+  try {
+    if (!assessmentCourseId) throw new Error("Select a course first.");
+    const text = byId("assessmentQuestionText").value.trim();
+    const options = ["A", "B", "C", "D"].map(letter => byId(`assessmentOption${letter}`).value.trim());
+    const marks = Number(byId("assessmentQuestionMarks").value);
+    const correctOption = Number(byId("assessmentCorrectOption").value);
+    if (!text || options.some(option => !option)) throw new Error("Enter the question and all four answer options.");
+    if (!Number.isInteger(marks) || marks < 1 || marks > 100) throw new Error("Marks must be a whole number from 1 to 100.");
+    const id = assessmentEditingQuestionId || (crypto.randomUUID ? crypto.randomUUID() : `q_${Date.now()}_${Math.random().toString(36).slice(2,8)}`);
+    const question = { id, text, options, correctOption, marks };
+    if (assessmentEditingQuestionId) assessmentQuestions = assessmentQuestions.map(item => item.id === id ? question : item);
+    else assessmentQuestions = [...assessmentQuestions, question];
+    await persistAssessment(assessmentEditingQuestionId ? "Question updated." : "Question added.");
+    resetAssessmentQuestionForm();
+  } catch (error) {
+    status("assessmentQuestionStatus", `Could not save question: ${showError(error)}`);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+byId("assessmentVisibilityToggle")?.addEventListener("click", async () => {
+  if (!assessmentQuestions.length) return;
+  const next = !assessmentVisible;
+  const button = byId("assessmentVisibilityToggle");
+  button.disabled = true;
+  try {
+    assessmentVisible = next;
+    await persistAssessment(next ? "Assessment published." : "Assessment hidden.");
+  } catch (error) {
+    assessmentVisible = !next;
+    updateAssessmentVisibilityUI();
+    status("assessmentQuestionStatus", `Could not update visibility: ${showError(error)}`);
+  } finally {
+    button.disabled = false;
+  }
 });
 
 // COURSE LIST

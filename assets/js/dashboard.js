@@ -217,8 +217,13 @@ async function loadCourses() {
     title.textContent = course.title || "Untitled course";
 
     const description = document.createElement("small");
-    description.textContent =
-      course.shortDescription || course.description || "No description";
+    const scheduleText = [course.scheduledDate, course.scheduledTime]
+      .filter(Boolean)
+      .join(" · ");
+    description.textContent = [
+      scheduleText || "Schedule not set",
+      course.shortDescription || "No short description"
+    ].join(" — ");
 
     info.append(title, description);
 
@@ -265,114 +270,38 @@ async function loadCourses() {
   }
 }
 
-// EDIT COURSE
+// EDIT COURSE — keep the course form concise
 function editCourse(course) {
   openDialog(root => {
-    addDialogHeading(
-      root,
-      "Edit course",
-      "Update course information, learning content and publication status."
-    );
+    addDialogHeading(root, "Edit course", "Update the course title, schedule and short description.");
 
-    const title = addField(
-      root, "Course title", "editCourseTitle",
-      course.title || ""
-    );
-
-    const shortDescription = addField(
-      root, "Short description", "editCourseShortDescription",
-      course.shortDescription || "", "textarea"
-    );
-
-    const description = addField(
-      root, "Full course description", "editCourseDescription",
-      course.description || "", "textarea"
-    );
-
-    const image = addField(
-      root, "Course image path", "editCourseImage",
-      course.image || ""
-    );
-
-    const duration = addField(
-      root, "Duration", "editCourseDuration",
-      course.duration || ""
-    );
-
-    const mode = addField(
-      root, "Mode", "editCourseMode",
-      course.mode || ""
-    );
-
-    const instructor = addField(
-      root, "Instructor", "editCourseInstructor",
-      course.instructor || ""
-    );
-
-    const fee = addField(
-      root, "Course fee", "editCourseFee",
-      course.fee || ""
-    );
-
-    const objectives = addField(
-      root,
-      "Learning objectives (one per line)",
-      "editCourseObjectives",
-      Array.isArray(course.objectives)
-        ? course.objectives.join("\n")
-        : course.objectives || "",
-      "textarea"
-    );
-
-    const syllabus = addField(
-      root,
-      "Syllabus (one topic per line)",
-      "editCourseSyllabus",
-      Array.isArray(course.syllabus)
-        ? course.syllabus.join("\n")
-        : course.syllabus || "",
-      "textarea"
-    );
-
-    const published = addField(
-      root, "Publication status", "editCoursePublished",
-      String(course.published === true), "select"
-    );
+    const title = addField(root, "Course title", "editCourseTitle", course.title || "");
+    const date = addField(root, "Scheduled date", "editCourseScheduledDate", course.scheduledDate || "", "date");
+    const time = addField(root, "Time", "editCourseScheduledTime", course.scheduledTime || "", "time");
+    const shortDescription = addField(root, "Short description", "editCourseShortDescription", course.shortDescription || "", "textarea");
 
     addDialogActions(root, async () => {
       const save = root.querySelector(".dialog-actions button");
       save.disabled = true;
-
       try {
-        const splitLines = value =>
-          value.split("\n")
-            .map(item => item.trim())
-            .filter(Boolean);
+        if (!title.value.trim()) throw new Error("Please enter a course title.");
+        if (!date.value) throw new Error("Please select the scheduled date.");
+        if (!time.value) throw new Error("Please select the course time.");
+        if (!shortDescription.value.trim()) throw new Error("Please enter a short description.");
 
         await updateDoc(doc(db, "courses", course.id), {
           title: title.value.trim(),
+          scheduledDate: date.value,
+          scheduledTime: time.value,
           shortDescription: shortDescription.value.trim(),
-          description: description.value.trim(),
-          image: image.value.trim(),
-          duration: duration.value.trim(),
-          mode: mode.value.trim(),
-          instructor: instructor.value.trim(),
-          fee: fee.value.trim(),
-          objectives: splitLines(objectives.value),
-          syllabus: splitLines(syllabus.value),
-          published: published.value === "true",
           updatedAt: serverTimestamp()
         });
 
         closeDialog();
         status("courseStatus", "Course updated successfully.");
         await loadCourses();
-
       } catch (error) {
-        status(
-          "courseStatus",
-          `Could not update course: ${showError(error)}`
-        );
+        status("courseStatus", `Could not update course: ${showError(error)}`);
         save.disabled = false;
       }
     });
@@ -508,11 +437,9 @@ async function previewCourse(course) {
         root.appendChild(paragraph);
       };
 
+      addDetail("Scheduled date", course.scheduledDate);
+      addDetail("Time", course.scheduledTime);
       addDetail("Short description", course.shortDescription);
-      addDetail("Duration", course.duration);
-      addDetail("Mode", course.mode);
-      addDetail("Instructor", course.instructor);
-      addDetail("Fee", course.fee);
 
       const description = document.createElement("p");
       description.textContent =
@@ -1210,80 +1137,59 @@ onAuthStateChanged(auth, async user => {
   }
 });
 
-// CREATE COURSE — NEW COURSES DEFAULT TO DRAFT
+// CREATE COURSE — only the requested basic course information
+let requestedCoursePublish = false;
+
+byId("publishCourseNow")?.addEventListener("click", () => {
+  requestedCoursePublish = true;
+  byId("courseForm")?.requestSubmit();
+});
+
 byId("courseForm")?.addEventListener("submit", async event => {
   event.preventDefault();
 
-  const button = event.submitter;
-  button.disabled = true;
+  const button = event.submitter || byId("courseForm").querySelector('button[type="submit"]');
+  if (button) button.disabled = true;
 
   status("courseStatus", "Saving course…");
 
   try {
     const title = byId("courseTitle").value.trim();
-    const shortDescription =
-      byId("courseShortDescription").value.trim();
-    const description =
-      byId("courseDescription").value.trim();
-    const image = byId("courseImage").value.trim();
-    const duration = byId("courseDuration").value.trim();
-    const mode = byId("courseMode").value.trim();
-    const instructor = byId("courseInstructor").value.trim();
-    const fee = byId("courseFee").value.trim();
+    const shortDescription = byId("courseShortDescription").value.trim();
+    const scheduledDate = byId("courseScheduledDate").value;
+    const scheduledTime = byId("courseScheduledTime").value;
 
-    const objectives = byId("courseObjectives").value
-      .split("\n")
-      .map(item => item.trim())
-      .filter(Boolean);
+    if (!title) throw new Error("Please enter a course title.");
+    if (!scheduledDate) throw new Error("Please select the scheduled date.");
+    if (!scheduledTime) throw new Error("Please select the course time.");
+    if (!shortDescription) throw new Error("Please enter a short course description.");
 
-    const syllabus = byId("courseSyllabus").value
-      .split("\n")
-      .map(item => item.trim())
-      .filter(Boolean);
-
-    const published =
-      byId("coursePublished").value === "true";
-
-    if (!title) {
-      throw new Error("Please enter a course title.");
-    }
-
+    const published = requestedCoursePublish;
     await addDoc(collection(db, "courses"), {
       title,
+      scheduledDate,
+      scheduledTime,
       shortDescription,
-      description,
-      image,
-      duration,
-      mode,
-      instructor,
-      fee,
-      objectives,
-      syllabus,
       published,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     });
 
     byId("courseForm").reset();
-    byId("coursePublished").value = "false";
+    requestedCoursePublish = false;
 
     status(
       "courseStatus",
-      published
-        ? "Course created and published."
-        : "Draft course created successfully."
+      published ? "Course created and published." : "Course saved as draft."
     );
 
     await loadCourses();
 
   } catch (error) {
-    status(
-      "courseStatus",
-      `Could not create course: ${showError(error)}`
-    );
-
+    status("courseStatus", `Could not create course: ${showError(error)}`);
   } finally {
-    button.disabled = false;
+    if (button) button.disabled = false;
+    requestedCoursePublish = false;
   }
 });
 

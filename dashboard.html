@@ -84,11 +84,15 @@
           <form id="courseForm" class="admin-form">
             <label>Course title<input id="courseTitle" required maxlength="120" placeholder="Enter course title"></label>
             <div class="form-two-column">
+              <label>Starting date<input id="courseStartingDate" type="date" required></label>
+              <label>Ending date<input id="courseEndingDate" type="date" required></label>
+            </div>
+            <div class="form-two-column">
               <label>Scheduled date<input id="courseScheduledDate" type="date" required></label>
               <label>Time<input id="courseScheduledTime" type="time" required></label>
             </div>
+            <label>Course image path or URL<input id="courseImage" type="text" placeholder="assets/images/heroenm.jpg"></label>
             <label>Short description<textarea id="courseShortDescription" required maxlength="500" rows="3" placeholder="A short introduction to the course"></textarea></label>
-            <label>Course image URL<input id="courseImageUrl" type="text" placeholder="https://example.com/course-image.jpg"><small>Use a public image URL or a path such as assets/images/course.jpg (JPG, PNG or WebP).</small></label>
             <div class="form-actions">
               <button class="primary-action" type="submit">Save as draft</button>
               <button class="secondary-action" type="button" id="publishCourseNow">Publish course</button>

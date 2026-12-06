@@ -27,13 +27,12 @@ For a participant, create a document in `enrollments` with a unique document ID 
 - `uid` (string): Firebase Authentication UID of the participant
 - `courseId` (string): matching document ID in `courses`
 - `status` (string): `approved`
-- `accessExpiry` (timestamp): Firestore Timestamp, exactly three calendar months after approval
 
 Create a matching `courses/{courseId}` document with at least:
 - `title` (string)
 - `published` (boolean)
 
-The dashboard currently displays active enrollment/course titles. Video playback and automated Google Drive permission granting/revocation will be implemented in a later stage.
+Course access does not expire automatically. An approved participant retains access until an administrator revokes the enrolment or removes the participant/course. The dashboard displays enrolment history and course progress. Video playback and automated Google Drive permission granting/revocation are managed separately.
 
 ## Security notes
 - Firebase web config is not a server secret. Firestore Security Rules are the security boundary.

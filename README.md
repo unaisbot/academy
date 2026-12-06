@@ -18,3 +18,10 @@ Initial public-facing website for TBARC Academy.
 4. Select branch `main` and folder `/ (root)`, then Save.
 
 Firebase authentication, Firestore enrollment checks and private Google Drive permissions are not connected yet. The login button is intentionally disabled until those security features are implemented.
+
+
+## Access and administration notes
+- Approved course access has no automatic expiry; admins revoke access manually.
+- Permanent course deletion removes related modules, enrolments and course progress.
+- Deleting a participant removes their TBARC Academy Firestore profile, enrolments and progress, but does not delete their Firebase Authentication account.
+- Course image URLs must be publicly accessible direct image URLs (not a webpage/share-page URL).

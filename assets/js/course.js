@@ -71,11 +71,9 @@ async function loadCourse() {
     byId("courseFee").textContent =
       course.fee || "To be announced";
 
-    if (course.image) {
-      byId("courseImage").src = course.image;
-      byId("courseImage").alt = course.title || "Course image";
-      byId("courseImageContainer").hidden = false;
-    }
+    byId("courseImage").src = course.image || "assets/images/heroenm.jpg";
+    byId("courseImage").alt = course.title || "Course image";
+    byId("courseImageContainer").hidden = false;
 
     if (course.objectives) {
       addListItems(byId("courseObjectives"), course.objectives);

@@ -13,15 +13,20 @@ function createCourseCard(course) {
   const article = document.createElement("article");
   article.className = "course-card";
 
-  // Course visual
+  // Course visual: use the saved image path, or the Academy default image.
   const visual = document.createElement("div");
   visual.className = "course-visual";
 
-  const mark = document.createElement("span");
-  mark.className = "course-visual-mark";
-  mark.textContent = "TBARC";
-
-  visual.appendChild(mark);
+  const image = document.createElement("img");
+  image.className = "course-card-image";
+  image.src = course.image || "assets/images/heroenm.jpg";
+  image.alt = course.title ? `${course.title} course image` : "TBARC Academy course image";
+  image.onerror = () => {
+    // Keep the card layout intact if a custom image path is invalid.
+    image.onerror = null;
+    image.src = "assets/images/heroenm.jpg";
+  };
+  visual.appendChild(image);
 
   // Course content
   const content = document.createElement("div");

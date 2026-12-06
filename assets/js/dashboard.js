@@ -279,6 +279,12 @@ function editCourse(course) {
     const date = addField(root, "Scheduled date", "editCourseScheduledDate", course.scheduledDate || "", "date");
     const time = addField(root, "Time", "editCourseScheduledTime", course.scheduledTime || "", "time");
     const shortDescription = addField(root, "Short description", "editCourseShortDescription", course.shortDescription || "", "textarea");
+    const image = addField(
+      root,
+      "Course image path or URL",
+      "editCourseImage",
+      course.image || "assets/images/heroenm.jpg"
+    );
 
     addDialogActions(root, async () => {
       const save = root.querySelector(".dialog-actions button");
@@ -294,6 +300,7 @@ function editCourse(course) {
           scheduledDate: date.value,
           scheduledTime: time.value,
           shortDescription: shortDescription.value.trim(),
+          image: image.value.trim(),
           updatedAt: serverTimestamp()
         });
 

@@ -220,7 +220,11 @@ async function loadCourses() {
     const scheduleText = [course.scheduledDate, course.scheduledTime]
       .filter(Boolean)
       .join(" · ");
+    const coursePeriod = course.startingDate && course.endingDate
+      ? `${course.startingDate} – ${course.endingDate}`
+      : "Course dates not set";
     description.textContent = [
+      coursePeriod,
       scheduleText || "Schedule not set",
       course.shortDescription || "No short description"
     ].join(" — ");
@@ -273,34 +277,36 @@ async function loadCourses() {
 // EDIT COURSE — keep the course form concise
 function editCourse(course) {
   openDialog(root => {
-    addDialogHeading(root, "Edit course", "Update the course title, schedule and short description.");
+    addDialogHeading(root, "Edit course", "Update the course dates, schedule, image and short description.");
 
     const title = addField(root, "Course title", "editCourseTitle", course.title || "");
+    const startingDate = addField(root, "Starting date", "editCourseStartingDate", course.startingDate || "", "date");
+    const endingDate = addField(root, "Ending date", "editCourseEndingDate", course.endingDate || "", "date");
     const date = addField(root, "Scheduled date", "editCourseScheduledDate", course.scheduledDate || "", "date");
     const time = addField(root, "Time", "editCourseScheduledTime", course.scheduledTime || "", "time");
+    const image = addField(root, "Course image path or URL", "editCourseImage", course.image || "");
     const shortDescription = addField(root, "Short description", "editCourseShortDescription", course.shortDescription || "", "textarea");
-    const image = addField(
-      root,
-      "Course image path or URL",
-      "editCourseImage",
-      course.image || "assets/images/heroenm.jpg"
-    );
 
     addDialogActions(root, async () => {
       const save = root.querySelector(".dialog-actions button");
       save.disabled = true;
       try {
         if (!title.value.trim()) throw new Error("Please enter a course title.");
+        if (!startingDate.value) throw new Error("Please select a starting date.");
+        if (!endingDate.value) throw new Error("Please select an ending date.");
+        if (endingDate.value < startingDate.value) throw new Error("Ending date cannot be earlier than starting date.");
         if (!date.value) throw new Error("Please select the scheduled date.");
         if (!time.value) throw new Error("Please select the course time.");
         if (!shortDescription.value.trim()) throw new Error("Please enter a short description.");
 
         await updateDoc(doc(db, "courses", course.id), {
           title: title.value.trim(),
+          startingDate: startingDate.value,
+          endingDate: endingDate.value,
           scheduledDate: date.value,
           scheduledTime: time.value,
-          shortDescription: shortDescription.value.trim(),
           image: image.value.trim(),
+          shortDescription: shortDescription.value.trim(),
           updatedAt: serverTimestamp()
         });
 
@@ -1163,10 +1169,16 @@ byId("courseForm")?.addEventListener("submit", async event => {
   try {
     const title = byId("courseTitle").value.trim();
     const shortDescription = byId("courseShortDescription").value.trim();
+    const startingDate = byId("courseStartingDate").value;
+    const endingDate = byId("courseEndingDate").value;
     const scheduledDate = byId("courseScheduledDate").value;
     const scheduledTime = byId("courseScheduledTime").value;
+    const image = byId("courseImage").value.trim();
 
     if (!title) throw new Error("Please enter a course title.");
+    if (!startingDate) throw new Error("Please select a starting date.");
+    if (!endingDate) throw new Error("Please select an ending date.");
+    if (endingDate < startingDate) throw new Error("Ending date cannot be earlier than starting date.");
     if (!scheduledDate) throw new Error("Please select the scheduled date.");
     if (!scheduledTime) throw new Error("Please select the course time.");
     if (!shortDescription) throw new Error("Please enter a short course description.");
@@ -1174,8 +1186,11 @@ byId("courseForm")?.addEventListener("submit", async event => {
     const published = requestedCoursePublish;
     await addDoc(collection(db, "courses"), {
       title,
+      startingDate,
+      endingDate,
       scheduledDate,
       scheduledTime,
+      image,
       shortDescription,
       published,
       createdAt: serverTimestamp(),

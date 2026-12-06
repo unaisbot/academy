@@ -289,10 +289,23 @@ a {
 }
 
 .course-visual {
-  height: 125px;
+  height: 190px;
   background: linear-gradient(135deg, #dcebdd, #a9c9b0);
-  display: grid;
-  place-items: center;
+  overflow: hidden;
+}
+
+.course-visual .course-card-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.course-dates {
+  margin: 0 0 12px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .course-visual-mark {

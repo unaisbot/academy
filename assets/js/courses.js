@@ -11,11 +11,11 @@ import { db } from "./firebase.js";
 // Format YYYY-MM-DD as a readable date without timezone shifts.
 function formatDate(value) {
   if (!value) return "";
-  const parts = value.split("-").map(Number);
-  if (parts.length !== 3 || parts.some(Number.isNaN)) return value;
-  return new Date(parts[0], parts[1] - 1, parts[2]).toLocaleDateString("en-IN", {
-    day: "numeric", month: "short", year: "numeric"
-  });
+  const parts = value.split("-");
+  if (parts.length !== 3) return value;
+  const [year, month, day] = parts;
+  if (!year || !month || !day) return value;
+  return `${day.padStart(2, "0")}/${month.padStart(2, "0")}/${year}`;
 }
 
 // Create an individual course card
@@ -47,7 +47,7 @@ function createCourseCard(course) {
   const dates = document.createElement("p");
   dates.className = "course-dates";
   if (course.startingDate && course.endingDate) {
-    dates.textContent = `Course dates: ${formatDate(course.startingDate)} – ${formatDate(course.endingDate)}`;
+    dates.textContent = `${formatDate(course.startingDate)} - ${formatDate(course.endingDate)}`;
   } else {
     dates.textContent = "Course dates to be announced";
   }

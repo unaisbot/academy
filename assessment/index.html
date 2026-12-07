@@ -22,19 +22,93 @@ body{
   color:#24332b;
   line-height:1.6;
 }
-header{
-  background:var(--primary-dark);
-  color:white;
-  padding:24px 18px;
+header {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(125deg, #123d30 0%, #1d5944 55%, #286b50 100%);
+  color: #fff;
+  padding: 48px 24px;
 }
-.header-brand{display:flex;align-items:center;gap:14px}
-.header-logo{width:58px;height:58px;object-fit:contain;background:#fff;border-radius:10px;padding:5px}
-.header-title{min-width:0}
-@media(max-width:550px){.header-logo{width:48px;height:48px}.header-brand{gap:11px}}
-.header-inner,.container{max-width:850px;margin:auto}
-.brand{font-size:13px;letter-spacing:2px;font-weight:bold}
-header h1{font-size:26px;margin:8px 0 4px}
-header p{margin:0;color:#d9e8df;font-size:14px}
+header::before {
+  content: "";
+  position: absolute;
+  width: 380px;
+  height: 380px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.045);
+  top: -210px;
+  right: -80px;
+  pointer-events: none;
+}
+.header-inner {
+  max-width: 1100px;
+  margin: auto;
+  position: relative;
+}
+.header-brand {
+  display: grid;
+  grid-template-columns: 125px minmax(0, 1fr);
+  align-items: center;
+  gap: 30px;
+}
+.header-logo {
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 22px;
+  padding: 12px;
+  box-shadow: 0 8px 25px rgba(0,0,0,0.16);
+}
+.header-title { min-width: 0; }
+.brand {
+  display: inline-block;
+  font-size: 12px;
+  letter-spacing: 3px;
+  font-weight: 800;
+  color: #c4e8d0;
+  margin-bottom: 12px;
+}
+header h1 {
+  font-size: clamp(27px, 3.5vw, 42px);
+  line-height: 1.2;
+  font-weight: 750;
+  letter-spacing: -0.8px;
+  max-width: 850px;
+  margin: 0 0 18px;
+  color: #fff;
+}
+header p {
+  max-width: 850px;
+  margin: 0;
+  color: #e1eee6;
+  font-size: 15px;
+  line-height: 1.8;
+}
+.header-notice {
+  margin-top: 20px;
+  padding: 13px 16px;
+  border: 1px solid rgba(220,245,229,0.22);
+  border-left: 4px solid #a9d9b7;
+  border-radius: 9px;
+  background: rgba(255,255,255,0.09);
+  color: #f0f8f2;
+  font-size: 13px;
+  line-height: 1.7;
+}
+@media(max-width:600px) {
+  header { padding: 32px 18px; }
+  .header-brand {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .header-logo {
+    width: 82px;
+    height: 82px;
+    border-radius: 16px;
+  }
+  header h1 { font-size: 27px; }
+}
 .container{padding:24px 16px 55px}
 .card{
   background:white;
@@ -122,24 +196,37 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 </head>
 <body>
 
-
 <header>
   <div class="header-inner header-brand">
-    <img class="header-logo" src="../assets/images/logo.png" alt="TBARC Logo">
+    <img
+      class="header-logo"
+      src="../assets/images/logo.png"
+      alt="TBARC Logo"
+    >
+
     <div class="header-title">
       <div class="brand">TBARC ACADEMY</div>
-      <h1>5-Day Hybrid Certificate Course on Ecological Niche Modelling Using MaxEnt</h1>
+
+      <h1>
+        5-Day Hybrid Certificate Course on
+        Ecological Niche Modelling Using MaxEnt
+      </h1>
+
       <p>
-        This assessment is designed to evaluate participants' knowledge
-        before and after the course. Participants are requested to complete
-        the assessment independently and honestly, without external
-        assistance or any form of malpractice. Your cooperation will help
-        ensure a fair and accurate evaluation of learning outcomes.
+        Pre-training and post-training knowledge assessment
+        for evaluating participants' learning outcomes.
       </p>
+
+      <div class="header-notice">
+        <strong>Assessment Integrity:</strong>
+        This assessment must be completed independently and honestly.
+        Participants should not use external assistance or engage in
+        any form of malpractice. Your cooperation ensures a fair and
+        accurate evaluation of individual learning progress.
+      </div>
     </div>
   </div>
 </header>
-
 
 <main class="container">
 

@@ -82,6 +82,19 @@ button:disabled{opacity:.55;cursor:wait}
 .result{text-align:center;padding:25px}
 .score{font-size:52px;font-weight:bold;color:var(--primary)}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+
+.answer-review{margin-top:28px;text-align:left}
+.answer-review h3{color:var(--primary-dark);margin:0 0 8px}
+.review-item{border:1px solid var(--border);border-radius:9px;padding:15px;margin:12px 0;background:#fff}
+.review-item.review-correct{border-left:5px solid #26834a}
+.review-item.review-incorrect{border-left:5px solid #c54b3c}
+.review-question{font-weight:700;margin-bottom:10px}
+.review-line{font-size:14px;margin:5px 0}
+.review-status{font-weight:700;margin-bottom:7px}
+.review-correct .review-status{color:#247342}
+.review-incorrect .review-status{color:#ad352b}
+.review-label{font-weight:700}
+
 @media(max-width:550px){
  .card{padding:17px}
  header h1{font-size:22px}
@@ -149,6 +162,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
     <div class="score" id="score">0/27</div>
     <p id="resultText"></p>
     <div id="improvement"></div>
+    <div id="answerReview" class="answer-review"></div>
     <button class="primary" onclick="location.reload()">Return to Home</button>
   </div>
 </section>
@@ -453,6 +467,38 @@ async function submitAssessment(){
   }
 }
 
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  })[char]);
+}
+
+function renderAnswerReview(review){
+  const box=document.getElementById("answerReview");
+  box.innerHTML="";
+
+  if(!Array.isArray(review) || review.length===0){
+    box.innerHTML='<div class="notice">Your score has been recorded. Answer review is not available in this response.</div>';
+    return;
+  }
+
+  let html='<h3>Answer Review</h3><p class="muted">Review your responses and the correct answers below.</p>';
+  review.forEach(item=>{
+    const correct= item.isCorrect === true;
+    html+='<div class="review-item '+(correct?'review-correct':'review-incorrect')+'">';
+    html+='<div class="review-status">'+(correct?'✓ Correct':'✗ Incorrect')+'</div>';
+    html+='<div class="review-question">Q'+escapeHTML(item.number)+'. '+escapeHTML(item.question)+'</div>';
+    html+='<div class="review-line"><span class="review-label">Your answer:</span> '+escapeHTML(item.selectedAnswer)+'</div>';
+    if(!correct){
+      html+='<div class="review-line"><span class="review-label">Correct answer:</span> '+escapeHTML(item.correctAnswer)+'</div>';
+    } else {
+      html+='<div class="review-line"><span class="review-label">Correct answer:</span> '+escapeHTML(item.correctAnswer)+'</div>';
+    }
+    html+='</div>';
+  });
+  box.innerHTML=html;
+}
+
 function showResult(data){
   document.getElementById("form").classList.add("hidden");
   document.getElementById("result").classList.remove("hidden");
@@ -476,6 +522,7 @@ function showResult(data){
       '<strong>Improvement:</strong> '+(data.improvementPoints>0?"+":"")+data.improvementPoints+' percentage points</div>';
   }
 
+  renderAnswerReview(data.answerReview);
   document.getElementById("result").scrollIntoView({behavior:"smooth"});
 }
 

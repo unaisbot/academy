@@ -2,12 +2,497 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TBARC Assessment</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TBARC | Training Assessment</title>
+<style>
+:root {
+  --primary:#245b49;
+  --primary-dark:#174333;
+  --bg:#f4f7f5;
+  --border:#dce5df;
+  --muted:#65746c;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,Helvetica,sans-serif;
+  background:var(--bg);
+  color:#24332b;
+  line-height:1.6;
+}
+header{
+  background:var(--primary-dark);
+  color:white;
+  padding:24px 18px;
+}
+.header-inner,.container{max-width:850px;margin:auto}
+.brand{font-size:13px;letter-spacing:2px;font-weight:bold}
+header h1{font-size:26px;margin:8px 0 4px}
+header p{margin:0;color:#d9e8df;font-size:14px}
+.container{padding:24px 16px 55px}
+.card{
+  background:white;
+  border:1px solid var(--border);
+  border-radius:13px;
+  padding:23px;
+  margin-bottom:18px;
+  box-shadow:0 3px 12px #173c2710;
+}
+h2{font-size:21px;margin:0 0 12px;color:var(--primary-dark)}
+h3{font-size:16px;margin:22px 0 10px}
+.muted{color:var(--muted);font-size:14px}
+label.field-label{display:block;font-weight:600;margin:17px 0 6px}
+input[type=text],input[type=email],select{
+  width:100%;padding:12px;border:1px solid #cbd7cf;
+  border-radius:7px;font-size:15px;background:white;
+}
+.choice{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:11px 12px;margin:7px 0;border:1px solid var(--border);
+  border-radius:8px;cursor:pointer;font-size:14px;
+}
+.choice:has(input:checked){background:#edf5f0;border-color:var(--primary)}
+.choice input{margin-top:4px;accent-color:var(--primary)}
+.question{
+  border:1px solid var(--border);border-radius:9px;
+  padding:16px;margin:14px 0;
+}
+.question-title{font-weight:600;margin-bottom:10px}
+button{
+  border:0;border-radius:8px;padding:13px 20px;
+  font-size:15px;font-weight:bold;cursor:pointer;
+}
+.primary{background:var(--primary);color:white}
+.primary:hover{background:var(--primary-dark)}
+.secondary{background:#e8eee9;color:#294b39}
+button:disabled{opacity:.55;cursor:wait}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.progress{
+  height:7px;background:#e5ebe6;border-radius:10px;
+  overflow:hidden;margin:15px 0;
+}
+.progress span{display:block;height:100%;background:#3c8b67;width:0}
+.hidden{display:none!important}
+.notice{
+  background:#edf5f0;padding:14px;border-radius:8px;
+  font-size:14px;margin:12px 0;
+}
+.error{background:#fff0ed;color:#a52d20;padding:12px;border-radius:8px}
+.result{text-align:center;padding:25px}
+.score{font-size:52px;font-weight:bold;color:var(--primary)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+@media(max-width:550px){
+ .card{padding:17px}
+ header h1{font-size:22px}
+ .container{padding:15px 11px}
+}
+</style>
 </head>
 <body>
-  <h1>TBARC Assessment Portal</h1>
-  <p>Assessment system is under development.</p>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">TBARC ACADEMY</div>
+    <h1>Training Assessment</h1>
+    <p>Pre-training and post-training knowledge evaluation</p>
+  </div>
+</header>
+
+<main class="container">
+
+<section id="home" class="card">
+  <h2>Welcome to the Assessment</h2>
+  <p>This assessment evaluates your existing experience and knowledge of Ecological Niche Modelling using QGIS, R and MaxEnt.</p>
+  <div class="notice">
+    <strong>Assessment structure</strong><br>
+    Part 1: Participant information and previous experience.<br>
+    Part 2: 27 multiple-choice knowledge questions.
+  </div>
+  <p class="muted">Each correct answer carries one mark. There is no negative marking. Please submit only once for each assessment.</p>
+  <div class="actions">
+    <button class="primary" onclick="showMode('PRE')">Start Pre-Training Assessment</button>
+    <button class="secondary" onclick="showMode('POST')">Start Post-Training Assessment</button>
+  </div>
+</section>
+
+<section id="form" class="hidden">
+  <div class="card">
+    <h2 id="formTitle">Participant Information</h2>
+    <p class="muted" id="formDescription"></p>
+    <div class="progress"><span id="progress"></span></div>
+
+    <div id="preDetails">
+      <h3>Part 1 — Participant Information</h3>
+
+      <label class="field-label" for="name">1. Name of the Participant *</label>
+      <input id="name" type="text" required placeholder="Enter your full name">
+
+      <label class="field-label" for="email">2. Email ID *</label>
+      <input id="email" type="email" required placeholder="Enter your email address">
+
+      <h3>Previous Experience</h3>
+
+      <div id="experienceQuestions"></div>
+    </div>
+
+    <div id="postDetails" class="hidden">
+      <h3>Post-Training Participant Identification</h3>
+      <label class="field-label" for="postEmail">Registered Email ID *</label>
+      <input id="postEmail" type="email" placeholder="Enter the same email used in the pre-test">
+      <div class="notice">Use exactly the same email address used for your pre-training assessment.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="knowledgeHeading">Part 2 — Knowledge Assessment</h2>
+    <p class="muted">Answer all 27 questions. Each correct answer carries one mark.</p>
+    <div id="questions"></div>
+    <div class="actions">
+      <button class="primary" id="submitButton" onclick="submitAssessment()">Submit Assessment</button>
+      <button class="secondary" onclick="cancelAssessment()">Cancel</button>
+    </div>
+    <div id="message"></div>
+  </div>
+</section>
+
+<section id="result" class="card hidden">
+  <div class="result">
+    <h2 id="resultHeading">Assessment Submitted</h2>
+    <div class="score" id="score">0/27</div>
+    <p id="resultText"></p>
+    <div id="improvement"></div>
+    <button class="primary" onclick="location.reload()">Return to Home</button>
+  </div>
+</section>
+
+</main>
+
+<footer>TBARC Academy | Training Assessment System</footer>
+
+<script>
+const API = "https://script.google.com/macros/s/AKfycbxrQUw3LLe0_fnuLc3fm9nJLdDh0VlszBQtdZsFVg2V_fGoirwcMNJWYFa0qE1KvGuI/exec";
+
+let mode = "";
+let questionBank = [];
+let busy = false;
+
+const experienceItems = [
+  {
+    id:"qgisUsed",
+    title:"3. Have you used QGIS before?",
+    type:"yesno"
+  },
+  {
+    id:"speciesMap",
+    title:"4. Have you prepared a species distribution map before?",
+    type:"yesno"
+  },
+  {
+    id:"qgisLevel",
+    title:"5. How would you rate your current proficiency in QGIS?",
+    type:"rating",
+    labels:[
+      "Beginner; no previous experience",
+      "Basic; familiar with the interface",
+      "Intermediate; can perform basic GIS operations independently",
+      "Advanced; can perform spatial analysis and prepare maps independently",
+      "Expert; confident in advanced GIS analysis and troubleshooting"
+    ]
+  },
+  {
+    id:"rUsed",
+    title:"6. Have you used R or RStudio before?",
+    type:"yesno"
+  },
+  {
+    id:"rLevel",
+    title:"7. How would you rate your current proficiency in R/RStudio?",
+    type:"rating",
+    labels:[
+      "Beginner; no previous experience with R",
+      "Basic; familiar with the R/RStudio interface and can run simple commands",
+      "Intermediate; can independently import, manage and analyse data using basic R scripts",
+      "Advanced; can write and troubleshoot scripts for statistical analysis, visualization and spatial data processing",
+      "Expert; confident in developing, optimizing and troubleshooting complex R workflows"
+    ]
+  },
+  {
+    id:"maxentUsed",
+    title:"8. Have you previously used MaxEnt for ecological niche modelling?",
+    type:"yesno"
+  },
+  {
+    id:"occurrenceData",
+    title:"9. Have you previously worked with species occurrence data from GBIF, iNaturalist or other biodiversity databases?",
+    type:"yesno"
+  }
+];
+
+function renderExperience(){
+  const box = document.getElementById("experienceQuestions");
+
+  experienceItems.forEach(item=>{
+    let html = '<div class="question"><div class="question-title">'+item.title+'</div>';
+
+    if(item.type==="yesno"){
+      ["Yes","No"].forEach(value=>{
+        html += '<label class="choice"><input type="radio" name="'+item.id+'" value="'+value+'"> '+value+'</label>';
+      });
+    }else{
+      item.labels.forEach((value,i)=>{
+        html += '<label class="choice"><input type="radio" name="'+item.id+'" value="'+(i+1)+'"> '+(i+1)+' — '+value+'</label>';
+      });
+    }
+
+    html += '</div>';
+    box.insertAdjacentHTML("beforeend",html);
+  });
+
+  const expectationLabels = [
+    "Collecting and preparing species occurrence data",
+    "Spatial thinning of occurrence records",
+    "Downloading and processing environmental variables",
+    "Raster processing and map preparation using QGIS",
+    "Running MaxEnt models",
+    "Selecting and interpreting environmental predictors",
+    "Evaluating model performance using AUC, TSS and Kappa",
+    "Preparing current and future species distribution maps"
+  ];
+
+  let html = '<div class="question"><div class="question-title">10. Which of the following do you expect to learn during this training? (Select all that apply.)</div>';
+
+  expectationLabels.forEach((label,i)=>{
+    html += '<label class="choice"><input type="checkbox" name="expectation" value="'+label+'"> '+label+'</label>';
+  });
+
+  html += '</div>';
+  box.insertAdjacentHTML("beforeend",html);
+}
+
+function jsonp(url){
+  return new Promise((resolve,reject)=>{
+    const callback = "tbarcCallback"+Date.now()+Math.floor(Math.random()*1000);
+    const script = document.createElement("script");
+    const timer = setTimeout(()=>{
+      cleanup();
+      reject(new Error("The server did not respond. Please try again."));
+    },25000);
+
+    function cleanup(){
+      clearTimeout(timer);
+      script.remove();
+      delete window[callback];
+    }
+
+    window[callback] = data=>{
+      cleanup();
+      resolve(data);
+    };
+
+    script.onerror=()=>{
+      cleanup();
+      reject(new Error("Unable to connect to the assessment server."));
+    };
+
+    script.src=url+"&callback="+callback;
+    document.body.appendChild(script);
+  });
+}
+
+async function loadQuestions(){
+  const response = await jsonp(API+"?action=questions");
+  if(!response.success) throw new Error(response.message);
+  questionBank=response.questions;
+  renderQuestions();
+}
+
+function renderQuestions(){
+  const box=document.getElementById("questions");
+  box.innerHTML="";
+
+  questionBank.forEach((q,i)=>{
+    let html='<div class="question"><div class="question-title">Q'+(i+1)+'. '+q.question+'</div>';
+
+    q.options.forEach((option,j)=>{
+      html+='<label class="choice"><input type="radio" name="answer'+i+'" value="'+j+'"> '+option+'</label>';
+    });
+
+    html+='</div>';
+    box.insertAdjacentHTML("beforeend",html);
+  });
+}
+
+async function showMode(selected){
+  mode=selected;
+
+  document.getElementById("home").classList.add("hidden");
+  document.getElementById("form").classList.remove("hidden");
+
+  document.getElementById("preDetails").classList.toggle("hidden",mode!=="PRE");
+  document.getElementById("postDetails").classList.toggle("hidden",mode!=="POST");
+
+  document.getElementById("formTitle").textContent =
+    mode==="PRE" ? "Pre-Training Assessment" : "Post-Training Assessment";
+
+  document.getElementById("formDescription").textContent =
+    mode==="PRE"
+    ? "Please complete your participant information and previous experience before answering the questions."
+    : "Enter your registered email address and complete the knowledge assessment.";
+
+  document.getElementById("knowledgeHeading").textContent =
+    mode==="PRE" ? "Part 2 — Pre-Training Knowledge Assessment" : "Post-Training Knowledge Assessment";
+
+  try{
+    await loadQuestions();
+  }catch(error){
+    showError(error.message);
+  }
+
+  document.getElementById("form").scrollIntoView({behavior:"smooth"});
+}
+
+function getExperience(){
+  const experience={};
+
+  experienceItems.forEach(item=>{
+    const selected=document.querySelector('input[name="'+item.id+'"]:checked');
+    experience[item.id]=selected ? selected.value : "";
+  });
+
+  experience.expectations=Array.from(
+    document.querySelectorAll('input[name="expectation"]:checked')
+  ).map(el=>el.value);
+
+  return experience;
+}
+
+function collectAnswers(){
+  const answers=[];
+
+  for(let i=0;i<questionBank.length;i++){
+    const selected=document.querySelector('input[name="answer'+i+'"]:checked');
+    if(!selected){
+      throw new Error("Please answer question "+(i+1)+".");
+    }
+    answers.push(Number(selected.value));
+  }
+
+  return answers;
+}
+
+function showError(message){
+  const box=document.getElementById("message");
+  box.className="error";
+  box.textContent=message;
+  box.scrollIntoView({behavior:"smooth",block:"center"});
+}
+
+async function submitAssessment(){
+  if(busy)return;
+
+  const button=document.getElementById("submitButton");
+  const message=document.getElementById("message");
+  message.textContent="";
+  message.className="";
+
+  try{
+    let payload;
+
+    if(mode==="PRE"){
+      const name=document.getElementById("name").value.trim();
+      const email=document.getElementById("email").value.trim();
+
+      if(!name) throw new Error("Please enter your name.");
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+        throw new Error("Please enter a valid email address.");
+
+      const experience=getExperience();
+
+      for(const item of experienceItems){
+        if(!experience[item.id])
+          throw new Error("Please answer: "+item.title);
+      }
+
+      if(!experience.expectations.length)
+        throw new Error("Please select at least one learning expectation.");
+
+      payload={
+        name:name,
+        email:email,
+        experience:experience,
+        answers:collectAnswers()
+      };
+
+    }else{
+      const email=document.getElementById("postEmail").value.trim();
+
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+        throw new Error("Please enter a valid email address.");
+
+      payload={
+        email:email,
+        answers:collectAnswers()
+      };
+    }
+
+    if(!confirm("Are you sure you want to submit? You cannot submit this assessment again."))return;
+
+    busy=true;
+    button.disabled=true;
+    button.textContent="Submitting...";
+
+    const action=mode==="PRE" ? "submitPre" : "submitPost";
+
+    const url=API+"?action="+action+"&data="+encodeURIComponent(JSON.stringify(payload));
+
+    const response=await jsonp(url);
+
+    if(!response.success)throw new Error(response.message);
+
+    showResult(response);
+
+  }catch(error){
+    showError(error.message);
+    busy=false;
+    button.disabled=false;
+    button.textContent="Submit Assessment";
+  }
+}
+
+function showResult(data){
+  document.getElementById("form").classList.add("hidden");
+  document.getElementById("result").classList.remove("hidden");
+
+  document.getElementById("score").textContent=data.score!==undefined
+    ? data.score+"/27"
+    : data.postScore+"/27";
+
+  document.getElementById("resultHeading").textContent="Assessment Submitted Successfully";
+
+  if(mode==="PRE"){
+    document.getElementById("resultText").textContent=
+      "Your pre-training score is "+data.score+" out of 27 ("+data.percentage+"%). Please use the same email for the post-training assessment.";
+  }else{
+    document.getElementById("resultText").textContent=
+      "Your post-training assessment has been recorded.";
+
+    document.getElementById("improvement").innerHTML=
+      '<div class="notice"><strong>Pre-training score:</strong> '+data.preScore+'/27<br>'+
+      '<strong>Post-training score:</strong> '+data.postScore+'/27<br>'+
+      '<strong>Improvement:</strong> '+(data.improvementPoints>0?"+":"")+data.improvementPoints+' percentage points</div>';
+  }
+
+  document.getElementById("result").scrollIntoView({behavior:"smooth"});
+}
+
+function cancelAssessment(){
+  if(confirm("Cancel this assessment? Your answers will not be saved.")){
+    location.reload();
+  }
+}
+
+renderExperience();
+</script>
 </body>
 </html>

@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TBARC | Training Assessment</title>
+<link rel="icon" type="image/png" href="assets/images/favicon.png">
 <style>
 :root {
   --primary:#245b49;
@@ -26,6 +27,10 @@ header{
   color:white;
   padding:24px 18px;
 }
+.header-brand{display:flex;align-items:center;gap:14px}
+.header-logo{width:58px;height:58px;object-fit:contain;background:#fff;border-radius:10px;padding:5px}
+.header-title{min-width:0}
+@media(max-width:550px){.header-logo{width:48px;height:48px}.header-brand{gap:11px}}
 .header-inner,.container{max-width:850px;margin:auto}
 .brand{font-size:13px;letter-spacing:2px;font-weight:bold}
 header h1{font-size:26px;margin:8px 0 4px}
@@ -118,10 +123,13 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 <body>
 
 <header>
-  <div class="header-inner">
-    <div class="brand">TBARC ACADEMY</div>
-    <h1>Training Assessment</h1>
-    <p>Pre-training and post-training knowledge evaluation</p>
+  <div class="header-inner header-brand">
+    <img class="header-logo" src="assets/images/logo.png" alt="TBARC logo">
+    <div class="header-title">
+      <div class="brand">TBARC ACADEMY</div>
+      <h1>Training Assessment</h1>
+      <p>Pre-training and post-training knowledge evaluation</p>
+    </div>
   </div>
 </header>
 

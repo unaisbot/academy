@@ -101,20 +101,17 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 
 <main class="container">
 
+
 <section id="home" class="card">
   <h2>Welcome to the Assessment</h2>
-  <p>This assessment evaluates your existing experience and knowledge of Ecological Niche Modelling using QGIS, R and MaxEnt.</p>
-  <div class="notice">
-    <strong>Assessment structure</strong><br>
-    Part 1: Participant information and previous experience.<br>
-    Part 2: 27 multiple-choice knowledge questions.
-  </div>
-  <p class="muted">Each correct answer carries one mark. There is no negative marking. Please submit only once for each assessment.</p>
-  <div class="actions">
-    <button class="primary" onclick="showMode('PRE')">Start Pre-Training Assessment</button>
-    <button class="secondary" onclick="showMode('POST')">Start Post-Training Assessment</button>
+  <p>This assessment evaluates your knowledge of Ecological Niche Modelling using QGIS, R and MaxEnt.</p>
+  <div class="notice" id="participantInfo">Validating your participant access link...</div>
+  <div id="assessmentButtons" class="actions hidden">
+    <button class="primary hidden" id="preButton" onclick="showMode('PRE')">Start Pre-Training Assessment</button>
+    <button class="secondary hidden" id="postButton" onclick="showMode('POST')">Start Post-Training Assessment</button>
   </div>
 </section>
+
 
 <section id="form" class="hidden">
   <div class="card">
@@ -123,25 +120,15 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
     <div class="progress"><span id="progress"></span></div>
 
     <div id="preDetails">
-      <h3>Part 1 — Participant Information</h3>
-
-      <label class="field-label" for="name">1. Name of the Participant *</label>
-      <input id="name" type="text" required placeholder="Enter your full name">
-
-      <label class="field-label" for="email">2. Email ID *</label>
-      <input id="email" type="email" required placeholder="Enter your email address">
-
-      <h3>Previous Experience</h3>
-
+      <h3>Part 1 — Previous Experience</h3>
+      <p class="notice">Your participant information has been verified using your unique access link.</p>
       <div id="experienceQuestions"></div>
     </div>
-
     <div id="postDetails" class="hidden">
-      <h3>Post-Training Participant Identification</h3>
-      <label class="field-label" for="postEmail">Registered Email ID *</label>
-      <input id="postEmail" type="email" placeholder="Enter the same email used in the pre-test">
-      <div class="notice">Use exactly the same email address used for your pre-training assessment.</div>
+      <h3>Post-Training Assessment</h3>
+      <div class="notice">Your participant identity has been verified using your unique access link.</div>
     </div>
+  </div>
   </div>
 
   <div class="card">
@@ -176,6 +163,8 @@ const API = "https://script.google.com/macros/s/AKfycbxrQUw3LLe0_fnuLc3fm9nJLdDh
 let mode = "";
 let questionBank = [];
 let busy = false;
+let participantToken = "";
+let participantInfo = null;
 
 const experienceItems = [
   {
@@ -300,6 +289,45 @@ function jsonp(url){
   });
 }
 
+async function validateParticipant(){
+  const params = new URLSearchParams(window.location.search);
+  participantToken = params.get("token") || "";
+  const infoBox = document.getElementById("participantInfo");
+  const buttons = document.getElementById("assessmentButtons");
+  const preButton = document.getElementById("preButton");
+  const postButton = document.getElementById("postButton");
+
+  if(!participantToken){
+    infoBox.className = "error";
+    infoBox.textContent = "No participant access token was found. Please open the personal link sent to your registered email address.";
+    return;
+  }
+
+  try{
+    const response = await jsonp(API + "?action=participant&token=" + encodeURIComponent(participantToken));
+    if(!response.success) throw new Error(response.message || "Unable to verify participant.");
+    participantInfo = response;
+    infoBox.className = "notice";
+    infoBox.textContent = "Welcome, " + response.name + ". Your participant link has been verified.";
+
+    const preDone = String(response.preStatus || "").toLowerCase() === "completed";
+    const postDone = String(response.postStatus || "").toLowerCase() === "completed";
+    preButton.classList.toggle("hidden", preDone);
+    postButton.classList.toggle("hidden", !preDone || !response.postOpen || postDone);
+
+    if(!preDone || (preDone && response.postOpen && !postDone)){
+      buttons.classList.remove("hidden");
+    } else if(postDone){
+      infoBox.textContent += " Both assessment parts have already been completed.";
+    } else {
+      infoBox.textContent += " Your pre-training assessment is complete. The post-training assessment will become available when the administrator opens it.";
+    }
+  }catch(error){
+    infoBox.className = "error";
+    infoBox.textContent = error.message;
+  }
+}
+
 async function loadQuestions(){
   const response = await jsonp(API+"?action=questions");
   if(!response.success) throw new Error(response.message);
@@ -324,31 +352,33 @@ function renderQuestions(){
 }
 
 async function showMode(selected){
-  mode=selected;
+  if(!participantInfo || !participantToken){
+    showError("Your participant link has not been verified.");
+    return;
+  }
+  const preDone = String(participantInfo.preStatus || "").toLowerCase() === "completed";
+  const postDone = String(participantInfo.postStatus || "").toLowerCase() === "completed";
+  if(selected === "PRE" && preDone)
+    return showError("Your pre-training assessment has already been submitted.");
+  if(selected === "POST" && (!preDone || !participantInfo.postOpen || postDone))
+    return showError("The post-training assessment is not currently available.");
 
+  mode=selected;
   document.getElementById("home").classList.add("hidden");
   document.getElementById("form").classList.remove("hidden");
-
   document.getElementById("preDetails").classList.toggle("hidden",mode!=="PRE");
   document.getElementById("postDetails").classList.toggle("hidden",mode!=="POST");
-
-  document.getElementById("formTitle").textContent =
-    mode==="PRE" ? "Pre-Training Assessment" : "Post-Training Assessment";
-
-  document.getElementById("formDescription").textContent =
-    mode==="PRE"
-    ? "Please complete your participant information and previous experience before answering the questions."
-    : "Enter your registered email address and complete the knowledge assessment.";
-
+  document.getElementById("formTitle").textContent = mode==="PRE" ? "Pre-Training Assessment" : "Post-Training Assessment";
+  document.getElementById("formDescription").textContent = mode==="PRE"
+    ? "Complete your previous-experience information and answer all knowledge questions."
+    : "Complete the post-training knowledge assessment.";
   document.getElementById("knowledgeHeading").textContent =
     mode==="PRE" ? "Part 2 — Pre-Training Knowledge Assessment" : "Post-Training Knowledge Assessment";
-
   try{
     await loadQuestions();
   }catch(error){
     showError(error.message);
   }
-
   document.getElementById("form").scrollIntoView({behavior:"smooth"});
 }
 
@@ -390,68 +420,31 @@ function showError(message){
 
 async function submitAssessment(){
   if(busy)return;
-
   const button=document.getElementById("submitButton");
   const message=document.getElementById("message");
   message.textContent="";
   message.className="";
-
   try{
-    let payload;
-
+    if(!participantToken) throw new Error("Your participant access link is invalid.");
+    const payload = { token: participantToken, answers: collectAnswers() };
     if(mode==="PRE"){
-      const name=document.getElementById("name").value.trim();
-      const email=document.getElementById("email").value.trim();
-
-      if(!name) throw new Error("Please enter your name.");
-      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-        throw new Error("Please enter a valid email address.");
-
       const experience=getExperience();
-
       for(const item of experienceItems){
-        if(!experience[item.id])
-          throw new Error("Please answer: "+item.title);
+        if(!experience[item.id]) throw new Error("Please answer: "+item.title);
       }
-
       if(!experience.expectations.length)
         throw new Error("Please select at least one learning expectation.");
-
-      payload={
-        name:name,
-        email:email,
-        experience:experience,
-        answers:collectAnswers()
-      };
-
-    }else{
-      const email=document.getElementById("postEmail").value.trim();
-
-      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-        throw new Error("Please enter a valid email address.");
-
-      payload={
-        email:email,
-        answers:collectAnswers()
-      };
+      payload.experience=experience;
     }
-
     if(!confirm("Are you sure you want to submit? You cannot submit this assessment again."))return;
-
     busy=true;
     button.disabled=true;
     button.textContent="Submitting...";
-
     const action=mode==="PRE" ? "submitPre" : "submitPost";
-
     const url=API+"?action="+action+"&data="+encodeURIComponent(JSON.stringify(payload));
-
     const response=await jsonp(url);
-
     if(!response.success)throw new Error(response.message);
-
     showResult(response);
-
   }catch(error){
     showError(error.message);
     busy=false;
@@ -472,7 +465,7 @@ function showResult(data){
 
   if(mode==="PRE"){
     document.getElementById("resultText").textContent=
-      "Your pre-training score is "+data.score+" out of 27 ("+data.percentage+"%). Please use the same email for the post-training assessment.";
+      "Your pre-training score is "+data.score+" out of 27 ("+data.percentage+"%). Your post-training assessment will be available when the administrator opens it.";
   }else{
     document.getElementById("resultText").textContent=
       "Your post-training assessment has been recorded.";
@@ -493,6 +486,7 @@ function cancelAssessment(){
 }
 
 renderExperience();
+validateParticipant();
 </script>
 </body>
 </html>

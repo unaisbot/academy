@@ -160,6 +160,7 @@ button:disabled{opacity:.55;cursor:wait}
 .error{background:#fff0ed;color:#a52d20;padding:12px;border-radius:8px}
 .result{text-align:center;padding:25px}
 .score{font-size:52px;font-weight:bold;color:var(--primary)}
+.participant-name{font-size:18px;font-weight:700;color:var(--primary-dark);margin:8px 0 4px}
 .answer-review{margin-top:30px;text-align:left}
 .answer-review h3{font-size:20px;margin:0 0 14px;color:var(--primary-dark)}
 .review-item{border:1px solid var(--border);border-radius:9px;padding:15px;margin:12px 0;background:#fff}
@@ -275,6 +276,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 <section id="result" class="card hidden">
   <div class="result">
     <h2 id="resultHeading">Assessment Submitted</h2>
+    <div class="participant-name" id="resultParticipantName"></div>
     <div class="score" id="score">0/27</div>
     <p id="resultText"></p>
     <div id="improvement"></div>
@@ -640,6 +642,8 @@ function showResult(data){
     : data.postScore+"/27";
 
   document.getElementById("resultHeading").textContent="Assessment Submitted Successfully";
+  document.getElementById("resultParticipantName").textContent=
+    "Participant: " + ((participantInfo && participantInfo.name) ? participantInfo.name : "Not available");
 
   if(mode==="PRE"){
     document.getElementById("resultText").textContent=

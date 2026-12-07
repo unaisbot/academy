@@ -94,6 +94,20 @@ button:disabled{opacity:.55;cursor:wait}
 .review-empty{background:#fff7e6;color:#76520a;padding:12px;border-radius:8px;font-size:14px}
 
 footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+@media print{
+  @page{size:A4;margin:15mm}
+  body{background:#fff;color:#17251d;font-size:11pt}
+  header,footer,#home,#form,.no-print{display:none!important}
+  .container{max-width:none;padding:0;margin:0}
+  #result{display:block!important;border:0;box-shadow:none;padding:0;margin:0}
+  .result{text-align:left;padding:0}
+  .score{font-size:32pt;text-align:left}
+  .review-item{break-inside:avoid;page-break-inside:avoid;border:1px solid #cbd7cf;margin:8px 0;padding:10px}
+  .review-item.correct{border-left:5px solid #27824f}
+  .review-item.incorrect{border-left:5px solid #c4473a}
+  .notice{background:#f1f5f2!important;color:#17251d!important}
+  .answer-review{margin-top:20px}
+}
 @media(max-width:550px){
  .card{padding:17px}
  header h1{font-size:22px}
@@ -162,7 +176,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
     <p id="resultText"></p>
     <div id="improvement"></div>
     <div id="answerReview" class="answer-review"></div>
-    <button class="primary" onclick="location.reload()">Return to Home</button>
+    <div class="actions no-print" style="justify-content:center">
+      <button class="primary" onclick="downloadResultPDF()">Download Response as PDF</button>
+      <button class="secondary" onclick="location.reload()">Return to Home</button>
+    </div>
   </div>
 </section>
 
@@ -536,6 +553,11 @@ function showResult(data){
 
   renderAnswerReview(data.answerReview);
   document.getElementById("result").scrollIntoView({behavior:"smooth"});
+}
+
+function downloadResultPDF(){
+  // Opens the browser print dialog; choose "Save as PDF" as the destination.
+  window.print();
 }
 
 function cancelAssessment(){

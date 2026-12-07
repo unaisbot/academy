@@ -81,6 +81,18 @@ button:disabled{opacity:.55;cursor:wait}
 .error{background:#fff0ed;color:#a52d20;padding:12px;border-radius:8px}
 .result{text-align:center;padding:25px}
 .score{font-size:52px;font-weight:bold;color:var(--primary)}
+.answer-review{margin-top:30px;text-align:left}
+.answer-review h3{font-size:20px;margin:0 0 14px;color:var(--primary-dark)}
+.review-item{border:1px solid var(--border);border-radius:9px;padding:15px;margin:12px 0;background:#fff}
+.review-item.correct{border-left:5px solid #27824f}
+.review-item.incorrect{border-left:5px solid #c4473a}
+.review-question{font-weight:700;margin-bottom:10px}
+.review-answer{font-size:14px;margin:6px 0}
+.review-status{display:inline-block;font-size:13px;font-weight:700;padding:4px 9px;border-radius:20px;margin-top:7px}
+.review-status.correct{background:#e7f5ec;color:#17683a}
+.review-status.incorrect{background:#fff0ed;color:#a52d20}
+.review-empty{background:#fff7e6;color:#76520a;padding:12px;border-radius:8px;font-size:14px}
+
 footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 @media(max-width:550px){
  .card{padding:17px}
@@ -149,6 +161,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
     <div class="score" id="score">0/27</div>
     <p id="resultText"></p>
     <div id="improvement"></div>
+    <div id="answerReview" class="answer-review"></div>
     <button class="primary" onclick="location.reload()">Return to Home</button>
   </div>
 </section>
@@ -249,7 +262,7 @@ function renderExperience(){
     "Preparing current and future species distribution maps"
   ];
 
-  let html = '<div class="question"><div class="question-title">10. 8. Which of the following do you expect to learn during this training? (Select all that apply.)</div>';
+  let html = '<div class="question"><div class="question-title">8. Which of the following do you expect to learn during this training? (Select all that apply.)</div>';
 
   expectationLabels.forEach((label,i)=>{
     html += '<label class="choice"><input type="checkbox" name="expectation" value="'+label+'"> '+label+'</label>';
@@ -453,6 +466,51 @@ async function submitAssessment(){
   }
 }
 
+function renderAnswerReview(items){
+  const container = document.getElementById("answerReview");
+  container.innerHTML = "";
+
+  const heading = document.createElement("h3");
+  heading.textContent = "Answer Review";
+  container.appendChild(heading);
+
+  if(!Array.isArray(items) || items.length === 0){
+    const note = document.createElement("div");
+    note.className = "review-empty";
+    note.textContent = "Answer review was not returned by the server. Please contact the administrator.";
+    container.appendChild(note);
+    return;
+  }
+
+  items.forEach(item => {
+    const card = document.createElement("div");
+    const isCorrect = item.isCorrect === true;
+    card.className = "review-item " + (isCorrect ? "correct" : "incorrect");
+
+    const question = document.createElement("div");
+    question.className = "review-question";
+    question.textContent = "Q" + item.number + ". " + item.question;
+    card.appendChild(question);
+
+    const selected = document.createElement("div");
+    selected.className = "review-answer";
+    selected.textContent = "Your answer: " + (item.selectedAnswer || "Not available");
+    card.appendChild(selected);
+
+    const correct = document.createElement("div");
+    correct.className = "review-answer";
+    correct.textContent = "Correct answer: " + (item.correctAnswer || "Not available");
+    card.appendChild(correct);
+
+    const status = document.createElement("span");
+    status.className = "review-status " + (isCorrect ? "correct" : "incorrect");
+    status.textContent = isCorrect ? "✓ Correct" : "✗ Incorrect";
+    card.appendChild(status);
+
+    container.appendChild(card);
+  });
+}
+
 function showResult(data){
   document.getElementById("form").classList.add("hidden");
   document.getElementById("result").classList.remove("hidden");
@@ -476,6 +534,7 @@ function showResult(data){
       '<strong>Improvement:</strong> '+(data.improvementPoints>0?"+":"")+data.improvementPoints+' percentage points</div>';
   }
 
+  renderAnswerReview(data.answerReview);
   document.getElementById("result").scrollIntoView({behavior:"smooth"});
 }
 

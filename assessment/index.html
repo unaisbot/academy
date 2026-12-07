@@ -278,6 +278,9 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 <section id="result" class="card hidden">
   <div class="result">
     <h2 id="resultHeading">Assessment Submitted</h2>
+    <div id="resultParticipant" class="notice" style="max-width:560px;margin:14px auto 20px;text-align:left">
+      <strong>Participant:</strong> <span id="resultParticipantName">—</span>
+    </div>
     <div class="score" id="score">0/27</div>
     <p id="resultText"></p>
     <div id="improvement"></div>
@@ -626,6 +629,10 @@ function renderAnswerReview(items){
 function showResult(data){
   document.getElementById("form").classList.add("hidden");
   document.getElementById("result").classList.remove("hidden");
+
+  // Show the verified participant name on every result view.
+  document.getElementById("resultParticipantName").textContent =
+    participantInfo && participantInfo.name ? participantInfo.name : "Participant";
 
   document.getElementById("score").textContent=data.score!==undefined
     ? data.score+"/27"

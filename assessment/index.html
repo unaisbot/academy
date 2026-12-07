@@ -122,10 +122,13 @@ h2{font-size:21px;margin:0 0 12px;color:var(--primary-dark)}
 h3{font-size:16px;margin:22px 0 10px}
 .muted{color:var(--muted);font-size:14px}
 label.field-label{display:block;font-weight:600;margin:17px 0 6px}
-input[type=text],input[type=email],select{
+input[type=text],input[type=email],select,textarea{
   width:100%;padding:12px;border:1px solid #cbd7cf;
   border-radius:7px;font-size:15px;background:white;
+  font-family:inherit;line-height:1.5;
 }
+textarea{min-height:125px;resize:vertical}
+textarea:focus{outline:2px solid #b8d7c5;border-color:var(--primary)}
 .choice{
   display:flex;align-items:flex-start;gap:10px;
   padding:11px 12px;margin:7px 0;border:1px solid var(--border);
@@ -160,7 +163,6 @@ button:disabled{opacity:.55;cursor:wait}
 .error{background:#fff0ed;color:#a52d20;padding:12px;border-radius:8px}
 .result{text-align:center;padding:25px}
 .score{font-size:52px;font-weight:bold;color:var(--primary)}
-.participant-name{font-size:18px;font-weight:700;color:var(--primary-dark);margin:8px 0 4px}
 .answer-review{margin-top:30px;text-align:left}
 .answer-review h3{font-size:20px;margin:0 0 14px;color:var(--primary-dark)}
 .review-item{border:1px solid var(--border);border-radius:9px;padding:15px;margin:12px 0;background:#fff}
@@ -276,7 +278,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 <section id="result" class="card hidden">
   <div class="result">
     <h2 id="resultHeading">Assessment Submitted</h2>
-    <div class="participant-name" id="resultParticipantName"></div>
     <div class="score" id="score">0/27</div>
     <p id="resultText"></p>
     <div id="improvement"></div>
@@ -373,25 +374,16 @@ function renderExperience(){
     box.insertAdjacentHTML("beforeend",html);
   });
 
-  const expectationLabels = [
-    "Collecting and preparing species occurrence data",
-    "Spatial thinning of occurrence records",
-    "Downloading and processing environmental variables",
-    "Raster processing and map preparation using QGIS",
-    "Running MaxEnt models",
-    "Selecting and interpreting environmental predictors",
-    "Evaluating model performance using AUC, TSS and Kappa",
-    "Preparing current and future species distribution maps"
-  ];
+  const expectationHtml =
+    '<div class="question">' +
+      '<div class="question-title">8. What do you expect to learn from this training?</div>' +
+      '<p class="muted">Please describe the skills, topics or practical knowledge you hope to gain.</p>' +
+      '<textarea id="learningExpectations" name="learningExpectations" ' +
+        'placeholder="Type your learning expectations here..." ' +
+        'maxlength="1500" required></textarea>' +
+    '</div>';
 
-  let html = '<div class="question"><div class="question-title">8. Which of the following do you expect to learn during this training? (Select all that apply.)</div>';
-
-  expectationLabels.forEach((label,i)=>{
-    html += '<label class="choice"><input type="checkbox" name="expectation" value="'+label+'"> '+label+'</label>';
-  });
-
-  html += '</div>';
-  box.insertAdjacentHTML("beforeend",html);
+  box.insertAdjacentHTML("beforeend", expectationHtml);
 }
 
 function jsonp(url){
@@ -525,9 +517,7 @@ function getExperience(){
     experience[item.id]=selected ? selected.value : "";
   });
 
-  experience.expectations=Array.from(
-    document.querySelectorAll('input[name="expectation"]:checked')
-  ).map(el=>el.value);
+  experience.expectations = document.getElementById("learningExpectations").value.trim();
 
   return experience;
 }
@@ -567,8 +557,8 @@ async function submitAssessment(){
       for(const item of experienceItems){
         if(!experience[item.id]) throw new Error("Please answer: "+item.title);
       }
-      if(!experience.expectations.length)
-        throw new Error("Please select at least one learning expectation.");
+      if(!experience.expectations)
+        throw new Error("Please enter your learning expectations.");
       payload.experience=experience;
     }
     if(!confirm("Are you sure you want to submit? You cannot submit this assessment again."))return;
@@ -642,8 +632,6 @@ function showResult(data){
     : data.postScore+"/27";
 
   document.getElementById("resultHeading").textContent="Assessment Submitted Successfully";
-  document.getElementById("resultParticipantName").textContent=
-    "Participant: " + ((participantInfo && participantInfo.name) ? participantInfo.name : "Not available");
 
   if(mode==="PRE"){
     document.getElementById("resultText").textContent=
